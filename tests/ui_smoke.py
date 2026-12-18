@@ -28,12 +28,12 @@ with sync_playwright() as p:
     page.get_by_text('รับ Polygon แล้ว',exact=False).wait_for(timeout=10000)
     page.get_by_role('button',name='ประเมินข้อกฎหมาย').click()
     page.get_by_text('ผลตรวจเบื้องต้น',exact=True).wait_for(timeout=20000)
-    assert page.locator('.legal-status').all_text_contents()==['ยังสรุปไม่ได้']*3
+    assert page.locator('.legal-result .legal-status').all_text_contents()==['ยังสรุปไม่ได้']*3
     page.get_by_role('button',name='สาธิต PDF จริง').click()
     page.get_by_label('ตัวอย่าง PDF จริง').select_option('nongsuea-green')
     page.get_by_role('button',name='ประเมินข้อกฎหมาย').click()
     page.get_by_text('ผลตรวจเบื้องต้น',exact=True).wait_for(timeout=30000)
-    assert page.locator('.legal-status').all_text_contents()==['พบการใช้เพื่ออยู่อาศัย · รอยืนยัน','พบการใช้เพื่ออยู่อาศัย · รอยืนยัน','พบเงื่อนไขในฉบับต้นฉบับ']
+    assert page.locator('.legal-result .legal-status').all_text_contents()==['พบการใช้เพื่ออยู่อาศัย · รอยืนยัน','พบการใช้เพื่ออยู่อาศัย · รอยืนยัน','พบเงื่อนไขในฉบับต้นฉบับ']
     assert page.get_by_text('800 ตร.ม.',exact=False).count() > 0
     page.locator('.legal-result summary').last.click()
     page.get_by_role('link',name='เปิด PDF หน้าอ้างอิง').last.wait_for(timeout=10000)
@@ -43,11 +43,11 @@ with sync_playwright() as p:
     page.get_by_label('แปลงสมมติ').select_option('DEMO-PT-002',timeout=20000)
     page.get_by_role('button',name='ประเมินข้อกฎหมาย').click()
     page.get_by_text('ผลประเมินสมมติ',exact=True).wait_for(timeout=20000)
-    assert page.locator('.legal-status').all_text_contents()==['เข้าเกณฑ์สมมติ','เข้าเกณฑ์สมมติ','มีเงื่อนไขสมมติ']
+    assert page.locator('.legal-result .legal-status').all_text_contents()==['เข้าเกณฑ์สมมติ','เข้าเกณฑ์สมมติ','มีเงื่อนไขสมมติ']
     page.get_by_label('แปลงสมมติ').select_option('DEMO-PT-007')
     page.get_by_role('button',name='ประเมินข้อกฎหมาย').click()
     page.get_by_text('ทางเลือกจากหลักฐานสมมติ').wait_for(timeout=20000)
-    assert page.locator('.legal-status').all_text_contents()==['พบข้อห้ามสมมติ']*3+['เข้าเกณฑ์สมมติ']
+    assert page.locator('.legal-result .legal-status').all_text_contents()==['พบข้อห้ามสมมติ']*3+['เข้าเกณฑ์สมมติ']
     page.locator('.legal-result summary').first.click()
     page.screenshot(path=str(Path(__file__).resolve().parents[1]/'docs/UI_Legal_RAG_Demo.png'))
     print('PASS: Leaflet drawing → React → Flask actual Polygon review-only (3 needs_info); demo 002 + 007 statuses, alternative and evidence.')
