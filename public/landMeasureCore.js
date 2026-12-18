@@ -574,6 +574,8 @@
             }
         }
 
+        window.captureLandMapForSummary = captureLandMapForPdf;
+
         function buildPlanningPdfPages(result, mapImageDataUrl) {
             const dpt = result.dpt || {};
             const root = document.createElement('div');

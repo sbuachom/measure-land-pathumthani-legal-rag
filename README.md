@@ -123,3 +123,20 @@ Reported regression: point **13.986107, 100.607325**, UI showed zone number **3.
 - When DPT is incomplete, open the Legal RAG panel and choose **กรอกผังเอง**; enter full plan name, code and color observed on the source. Manual assessment remains unverified and is not a DPT job.
 - Replace files in the existing project, then stop both old terminals and restart `RUN_APP.bat` (Windows) or `python selenium_dpt_server.py` and `npm run dev` in separate terminals. Hard refresh the webpage and draw/test again.
 - Regression tests: `python -m unittest discover -s tests -p "test_*.py" -v`. Live Selenium/DPT not covered by these tests.
+
+## 9. Development Summary dashboard
+
+After drawing a polygon and obtaining the DPT zone (or selecting manual review), open **Legal RAG**. Fill the actual road name, measured right-of-way width and source, frontage, station and distance method if known. Select the proposed housing type and optionally enter planned lot area/dimensions and separate non-park land deductions. Click **ประเมินข้อกฎหมาย**. The resulting dashboard contains:
+
+- Turf-compatible polygon area, rai-ngan-square wah, vertex-mean center, approximate east-west/north-south extents, edge lengths, and a parcel outline. Click **เพิ่มภาพแผนที่จริง** to capture the current map; this is neither a cadastral survey nor a legal map certification.
+- DPT identity and plan routing, road and rail facts labeled user-entered/unverified, three housing alternatives, source-linked legal conditions and legal percentages with their denominator.
+- FAR, OSR, bonus FAR, GFA, legal developable percentage and legal maximum units remain null when no applicable current legal evidence has been verified. Do not substitute other-use quota or minimum open-space percentage for a parcel's coverage or FAR.
+- Illustrative saleable land derived from the original 2552 park ratio and disjoint user-entered deductions: `S=(A-N)/1.05`, then `floor(S / (4 * planned_plot_area_wa))` for arithmetic housing capacity. This is not a permit or a layout design; prohibition candidates suppress the scenario.
+- Original-edition screening of road right-of-way and housing lot size, with PDF references. For road screening the higher of the area/count bands is conservatively displayed, not a legal unit limit. The actual route, easements, building controls, EIA, official overlays, current law and exceptions require verification.
+- **Export Summary PDF** exports the dashboard sections and source references. The existing DPT-only PDF export is unchanged. All analysis is local and no external model is required.
+
+API contract: `POST /api/v1/legal/assess` accepts optional `summary_facts` for `actual`, `manual_review`, and `pdf_demo`. Keys: `housing_type` (detached/semi_detached/townhouse), `road_name`, `road_source`, `frontage_m`, `station_name`, `rail_distance_m`, `rail_distance_method` (straight_line/travel_route/document), `plot_area_wa`, `plot_width_m`, `plot_depth_m`. Existing top-level `road_width_m` is the right-of-way width (not carriageway). Missing numeric values are null, not zero. The server returns `development_summary`; the synthetic 100-parcel teaching API is unchanged. Editing a field or changing the drawn parcel invalidates a prior report.
+
+Sample: **สาธิต PDF จริง** → nongsuea-green (hypothetical 10 rai) → non-park deductions 4,000 m², planned lot 60 sq wa (12 × 20 m), entered road width 8 m. Arithmetic result: 11,428.57 m² (71.43%) and 47 lots; these values are demonstrations, not legal entitlement. Do not use example values for other parcels.
+
+Tests: `python -m unittest discover -s tests -p "test_*.py" -v`, `npm run build`. Optional browser test with Flask and Vite running: `python tests/ui_development_summary.py` (requires Playwright Chromium; set `CHROMIUM_PATH` if using system Chromium). Test artifacts are written to `output/summary_ui`. See `docs/DEVELOPMENT_SUMMARY.md`.

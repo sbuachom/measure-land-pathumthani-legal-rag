@@ -6,6 +6,7 @@ from collections import Counter
 from uuid import uuid4
 from .engine import LegalEngine, USES, grams
 import os
+from .development_summary import polygon_area, validate_facts, build_summary
 
 ROOT=Path(__file__).resolve().parents[1]
 CASES={c['case_id']:c for c in json.loads((ROOT/'data/parcels.demo.json').read_text(encoding='utf8'))}
@@ -49,9 +50,7 @@ def validate_polygon(raw):
         for j in range(i+2,n):
             if i==0 and j==n-1: continue
             if intersect(a,b,v[j],v[(j+1)%n]): raise ValueError('polygon self-intersects')
-    area_deg=abs(sum(v[i][0]*v[(i+1)%n][1]-v[(i+1)%n][0]*v[i][1] for i in range(n)))/2
-    lat=sum(y for x,y in p)/n
-    area=area_deg*(111320**2)*math.cos(math.radians(lat))
+    area=polygon_area(pts)
     if area<0.01:raise ValueError('polygon area too small')
     canonical={'type':'Polygon','coordinates':[[list(x) for x in pts]]}
     canonical_json=json.dumps(canonical,separators=(',',':'),sort_keys=True)
@@ -131,7 +130,7 @@ def layout_scenario(total_m2,nonpark_m2,as_of):
     return {'status':'illustrative_only','gross_area_m2':total_m2,'nonpark_m2':nonpark_m2,'assumed_park_ratio_on_saleable':0.05,'theoretical_saleable_m2':round(saleable,2),'theoretical_saleable_pct':round(saleable/total_m2*100,2),'park_m2':round(saleable*.05,2),'formula':'(A-N)/1.05','warning':'ตัวอย่างคำนวณจากสมมุติฐานพื้นที่ถนน/ระบายน้ำ/ข้อจำกัดอื่นที่ไม่ซ้ำกัน และเกณฑ์สวนจาก PDF 2552 เท่านั้น ไม่ใช่ % ที่กฎหมายอนุญาต ไม่รวมเงื่อนไขรูปแปลง/โควตา/ฉบับปัจจุบัน', 'evidence':ev}
 
 def actual_assess(body,jobs,job_inputs):
-    if not isinstance(body,dict) or set(body)-{'mode','geometry','dpt_job_id','road_width_m','analysis_date','layout_nonpark_m2'}:raise ValueError('invalid actual fields')
+    if not isinstance(body,dict) or set(body)-{'mode','geometry','dpt_job_id','road_width_m','analysis_date','layout_nonpark_m2','summary_facts'}:raise ValueError('invalid actual fields')
     geom,h,area=validate_polygon(body.get('geometry'))
     d=body.get('analysis_date',str(date.today()))
     if not isinstance(d,str):raise ValueError('invalid analysis_date')
@@ -142,13 +141,13 @@ def actual_assess(body,jobs,job_inputs):
     ctx=point_context(jobs.get(jobid),job_inputs.get(jobid),h,geom)
     return {'run_id':str(uuid4()),'synthetic':False,'mode':'actual_pdf_rag','date':str(as_of),
       'warning':'ผลตรวจตัวบทเบื้องต้น ไม่ใช่ใบอนุญาต: ผังจาก DPT เป็นจุดเดียว ไม่ใช่ overlay ทั้งแปลง และยังตรวจฉบับปัจจุบัน/ข้อยกเว้นไม่ครบ',
-      'geometry_hash':h,'estimated_area_m2':area,'area_method':'local approximate; not cadastral area',
+      'geometry_hash':h,'estimated_area_m2':area,'area_method':'spherical Turf-compatible approximate; not cadastral area',
       'input':{'geometry':geom,'facts':{'road_width_m':fact}},
       'dpt_context':ctx,'corpus':corpus_health(),'missing':MANIFEST['unresolved']+['GIS overlay ทั้งแปลง','จำนวนแปลงย่อย เขตทาง รูปแปลง จุดระบายน้ำ และข้อจำกัดเฉพาะพื้นที่'],
       'results':result_rows(ctx,as_of),'layout_scenario':layout_scenario(area,body.get('layout_nonpark_m2'),as_of),'alternatives':[]}
 
 def pdf_demo(body):
-    if set(body)-{'mode','case_id','analysis_date','road_width_m','layout_nonpark_m2'}:raise ValueError('invalid PDF demo fields')
+    if set(body)-{'mode','case_id','analysis_date','road_width_m','layout_nonpark_m2','summary_facts'}:raise ValueError('invalid PDF demo fields')
     case=PDF_CASES.get(body.get('case_id'))
     if not case:raise ValueError('unknown PDF demo case')
     as_of=date.fromisoformat(body.get('analysis_date') or '2026-12-18')
@@ -165,7 +164,7 @@ def pdf_demo(body):
 
 def manual_review(body):
     """User-entered zoning, never treated as a verified DPT result."""
-    if set(body)-{'mode','geometry','plan_name','zone_code','zone_color','analysis_date','layout_nonpark_m2'}:
+    if set(body)-{'mode','geometry','plan_name','zone_code','zone_color','analysis_date','layout_nonpark_m2','road_width_m','summary_facts'}:
         raise ValueError('invalid manual review fields')
     geom,h,area=validate_polygon(body.get('geometry'))
     plan,code,color=(body.get(k) for k in ('plan_name','zone_code','zone_color'))
@@ -187,7 +186,13 @@ def manual_review(body):
 def assess(body,jobs,job_inputs):
     if not isinstance(body,dict):raise ValueError('JSON object required')
     if body.get('mode')=='demo':return demo_assess(body)
-    if body.get('mode')=='pdf_demo':return pdf_demo(body)
-    if body.get('mode')=='actual':return actual_assess(body,jobs,job_inputs)
-    if body.get('mode')=='manual_review':return manual_review(body)
+    if body.get('mode') in ('pdf_demo','actual','manual_review'):
+        facts=validate_facts(body.get('summary_facts'))
+        road=road_fact(body.get('road_width_m'))
+        if body['mode']=='actual':result=actual_assess(body,jobs,job_inputs)
+        elif body['mode']=='manual_review':result=manual_review(body)
+        else:result=pdf_demo(body)
+        geometry=validate_polygon(body.get('geometry'))[0] if body['mode']!='pdf_demo' else None
+        result['development_summary']=build_summary(result,facts,road,geometry)
+        return result
     raise ValueError('mode must be demo, pdf_demo, manual_review or actual')
