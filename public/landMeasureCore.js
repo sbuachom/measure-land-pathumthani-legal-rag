@@ -1413,8 +1413,10 @@
             });
             shape.closePath();
 
-            const floorHeight = parseFloat(document.getElementById('floorHeight').value) || 3.5;
-            const totalFloors = parseInt(document.getElementById('numFloors').value) || 4;
+            // The 3D preview retains its original illustrative defaults.
+            // These values are not parcel measurements or legal limits.
+            const floorHeight = 3.5;
+            const totalFloors = 4;
             const buildingHeightMeters = floorHeight * totalFloors;
 
             // ย่อ scale ความสูงของ 3D ให้สมส่วนกับแผนที่จริง
@@ -1424,7 +1426,7 @@
             const buildingHeight = Math.max(10, visualHeightMeters * metersToPixels);
             const visualFloorHeight = buildingHeight / totalFloors;
 
-            document.getElementById('building-label').innerText = `${totalFloors} ชั้น (${buildingHeightMeters.toFixed(1)} ม.)`;
+            document.getElementById('building-label').innerText = `ตัวอย่าง ${totalFloors} ชั้น (${buildingHeightMeters.toFixed(1)} ม.)`;
 
             const geometry = new THREE.ExtrudeGeometry(shape, {
                 depth: buildingHeight,
