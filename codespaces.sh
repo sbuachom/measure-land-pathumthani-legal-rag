@@ -10,7 +10,14 @@ setup() {
   .venv/bin/python tools/index_corpus.py
   # DPT uses Chromium in headless mode. PDF RAG does not require a browser driver.
   if [[ "${CODESPACES:-}" == true ]] && ! (command -v chromium >/dev/null && command -v chromedriver >/dev/null); then
-    if ! (sudo apt-get update && sudo apt-get install -y --no-install-recommends chromium chromium-driver); then
+    # Limit APT to the Debian image's signed package sources when available.
+    # Unrelated third-party sources (e.g. Yarn) can have stale signing keys.
+    # Never disable signature verification or modify the system sources.
+    local apt_options=()
+    if [[ -f /etc/apt/sources.list.d/debian.sources ]]; then
+      apt_options=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/debian.sources -o Dir::Etc::sourceparts=-)
+    fi
+    if ! (sudo apt-get "${apt_options[@]}" update && sudo apt-get "${apt_options[@]}" install -y --no-install-recommends chromium chromium-driver); then
       echo 'WARNING: Chromium setup failed; PDF demo remains available. Live DPT needs a compatible browser/driver.' >&2
     fi
   fi
