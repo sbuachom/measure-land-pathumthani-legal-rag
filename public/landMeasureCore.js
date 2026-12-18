@@ -729,6 +729,8 @@
                 `;
             } else if (isDpt) {
                 const dpt = result.dpt || {};
+                const route = dpt.routing || {};
+                const complete = Boolean(result.found && dpt.zone_color && dpt.zone_code && !route.legend_conflict);
                 content.innerHTML = `
                     <div class="space-y-3">
                         <div class="rounded-2xl border border-blue-200 bg-blue-50 p-4">
@@ -736,9 +738,12 @@
                             <div class="text-xl font-extrabold text-slate-800">${escapeHtml(dpt.zone_color || 'ไม่พบข้อมูล')}</div>
                             <div class="text-xs font-bold text-slate-600 mt-3">หมายเลขบริเวณ</div>
                             <div class="text-xl font-extrabold text-slate-800">${escapeHtml(dpt.zone_code || 'ไม่พบข้อมูล')}</div>
-                            <p class="text-xs text-slate-600 mt-2">${dpt.routing?.color_source?.includes('PDF')?'สีอ้างอิงจากบัญชีสี PDF ฉบับต้นฉบับ (ยังต้องยืนยัน)':'ข้อมูลพิกัดจุดเดียว'}</p>
+                            <p class="text-xs text-slate-600 mt-2">${route.plan_name ? escapeHtml(route.plan_name) : 'ยังไม่พบชื่อผังเมือง'}</p>
+                            <p class="text-xs text-slate-600 mt-2">${route.color_source?.includes('PDF')?'สีอ้างอิงจากบัญชีสี PDF ของผังที่ตรงกัน (ยังต้องยืนยันฉบับปัจจุบัน)':'ข้อมูลพิกัดจุดเดียว'}</p>
+                            ${route.color_evidence_pdf ? '<a class="text-xs underline text-blue-800" href="http://127.0.0.1:5000'+(route.color_evidence_pdf==='/api/v1/legal/pdf/PT_TKL_AMEND_2568#page=1'?'/api/v1/legal/pdf/PT_TKL_AMEND_2568#page=1':'/api/v1/legal/pdf/PT_TKL_AMEND_2565#page=3')+'" target="_blank" rel="noopener noreferrer">เปิดแผนที่และบัญชีสี PDF</a>' : ''}
+                            ${!complete ? '<p class="text-sm text-amber-800 mt-2">'+escapeHtml(result.message || 'ข้อมูลสีหรือหมายเลขไม่ครบ ต้องตรวจสอบ DPT อีกครั้ง')+'</p><a class="text-xs underline text-blue-800" href="https://landuseplan.dpt.go.th/map/" target="_blank" rel="noopener noreferrer">ตรวจสอบเว็บไซต์ DPT</a><p class="text-xs mt-1">หากตรวจสีด้วยตนเองแล้ว ให้เปิด Legal RAG และเลือกแท็บ กรอกผังเอง</p>' : ''}
                         </div>
-                        <button class="w-full bg-blue-900 text-white p-3 rounded-lg font-bold" id="planning-legal-rag-btn">ตรวจ PDF กฎหมาย</button>
+                        <button class="w-full bg-blue-900 text-white p-3 rounded-lg font-bold" id="planning-legal-rag-btn" ${complete?'':'disabled style="opacity:0.5;cursor:not-allowed"'}>${complete?'ตรวจ PDF กฎหมาย':'รอข้อมูลสีและหมายเลขครบ'}</button>
                     </div>`;
                 document.getElementById('planning-legal-rag-btn')?.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('land-measure-legal-ready')));
             } else {
@@ -819,12 +824,12 @@
                     return; // Parcel changed while selenium was running
                 }
                 if (result && result.success !== false) {
-                    latestDptJobId = started.job_id || null;
+                    latestDptJobId = result.provider === 'dpt' && result.found && result.dpt?.zone_code && result.dpt?.zone_color && !result.dpt?.routing?.legend_conflict ? (started.job_id || null) : null;
                     window.dispatchEvent(new CustomEvent('land-measure-parcel-changed'));
                     result.request_coordinate = { lat: coord.lat, lng: coord.lng };
                     renderPlanningResult(result);
                     hidePlanningProgress();
-                    if (result.provider === 'dpt' && result.found && result.dpt?.zone_code && result.dpt?.zone_color) window.dispatchEvent(new CustomEvent('land-measure-legal-ready'));
+                    if (latestDptJobId) window.dispatchEvent(new CustomEvent('land-measure-legal-ready'));
 
                     const provider = String(result.provider || result.source || '').toLowerCase();
                     if (provider === 'bma') {

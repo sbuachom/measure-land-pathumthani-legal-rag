@@ -30,6 +30,8 @@ from legal_rag.routes import create_legal_blueprint
 from legal_rag.integration import validate_polygon
 from legal_rag.zoning import zoning_identity
 app.register_blueprint(create_legal_blueprint(JOBS, JOB_INPUTS))
+from experiments.service import bp as experiment_bp
+app.register_blueprint(experiment_bp)
 
 DPT_URL = "https://landuseplan.dpt.go.th/map/"
 DPT_APPDATA_URL = "https://landuseplan.dpt.go.th/webservices/api/appdata"
@@ -340,17 +342,8 @@ def _dict_get_ci(data, key, default=None):
 
 
 def is_valid_dpt_appdata(api_data):
-    payload = _find_dpt_payload(api_data)
-    if not isinstance(payload, dict):
-        return False
-
-    text = json.dumps(payload, ensure_ascii=False)
-    if "APP_DATA_PROCEDURE" in text and "empty value" in text.lower():
-        return False
-
-    data = _dict_get_ci(payload, "data", [])
-    # Require zoning identity rows; legal-summary-only data2 is never used.
-    return isinstance(data, (list, dict)) and bool(data)
+    parsed = parse_dpt_appdata(api_data)
+    return bool(parsed.get("code") and not parsed.get("ambiguous"))
 
 
 
@@ -735,8 +728,7 @@ def get_dpt_appdata_from_network_response(driver, wait_seconds=15):
         "/webservices/api/appdata",
         wait_seconds=wait_seconds,
         validator=is_valid_dpt_appdata,
-        request_predicate=lambda req: isinstance(req.get("payload"), dict)
-        and bool(req.get("payload", {}).get("APP_DATA_PROCEDURE")),
+        request_predicate=lambda req: bool(req.get("url")) and req.get("method", "").upper() != "OPTIONS",
     )
     if api_data is None:
         raise Exception("DPT_APPDATA_VALID_RESPONSE_NOT_FOUND")
@@ -787,32 +779,10 @@ def replay_dpt_appdata_request_from_browser(driver, wait_seconds=5):
 
 
 def get_dpt_appdata_from_browser(driver):
-    try:
-        return get_dpt_appdata_from_network_response(driver)
-    except Exception as network_error:
-        print("Cannot get valid DPT appdata from network response:", str(network_error))
-
-    try:
-        return replay_dpt_appdata_request_from_browser(driver)
-    except Exception as replay_error:
-        print("Cannot replay DPT appdata request:", str(replay_error))
-        raise replay_error
+    return get_dpt_appdata_from_network_response(driver)
 
 
-def parse_dpt_appdata(api_data):
-    """Allow-list: ignore DPT data2/prohibition text and all legal summary fields."""
-    payload = _find_dpt_payload(api_data) or {}
-    data = _dict_get_ci(payload, "data", []) or []
-    if isinstance(data, dict):
-        data = normalize_rows_from_api(data)
-    first = data[0] if data and isinstance(data[0], dict) else {}
-    return {
-        "plan_name": pick_value(first, ["PLAN_NAME", "plan_name", "PlanName"]),
-        "code": pick_value(first, ["NAME", "name", "Name", "ZONE_CODE"]),
-        "color": pick_value(first, ["COLOR_NAME", "ZONE_COLOR", "COLOR", "LANDUSE_NAME"]),
-        "landuse_name": pick_value(first, ["LANDUSE_NAME", "landuse_name", "LanduseName"]),
-    }
-
+from legal_rag.dpt_identity import parse_dpt_appdata, merge_identity, complete
 
 def extract_dpt_page_summary(driver, wait_seconds=10):
     """Read the human-facing DPT summary without depending on Angular IDs."""
@@ -829,23 +799,26 @@ def extract_dpt_page_summary(driver, wait_seconds=10):
                     .replace(/\s*\n\s*/g, '\n')
                     .trim();
                 const textOf = el => clean(el && (el.innerText || el.textContent));
-                const all = selector => Array.from(document.querySelectorAll(selector));
+                const all = selector => Array.from(document.querySelectorAll(selector)).filter(el=>el.getClientRects().length && getComputedStyle(el).visibility!=='hidden');
 
-                const planTitle = all('div.title')
+                const planTitle = all('div.title, h1, h2, h3, h4, span.title, p.title, strong, b, div, span')
+                    .filter(el => el.children.length===0 || el.matches('div.title,h1,h2,h3,h4,span.title,p.title,strong,b'))
                     .map(textOf)
-                    .find(text => text.includes('ผังเมืองรวม')) || '';
+                    .filter(text=>text.length<220 && text.includes('ผังเมืองรวม'))
+                    .sort((a,b)=>Number(b.includes('ปทุมธานี'))-Number(a.includes('ปทุมธานี')) || b.length-a.length)[0] || '';
 
                 const effectiveDate = all('span')
                     .map(textOf)
                     .find(text => text.includes('ประกาศบังคับใช้')) || '';
 
-                const landuseName = all('span.head')
+                const landuseName = all('span.head, div.head, .landuse-name')
                     .map(textOf)
-                    .find(Boolean) || '';
+                    .find(text=>text.includes('ที่ดินประเภท') || text.includes('สี')) || '';
 
-                const areaText = all('span.text')
+                const areaText = all('span.text, div.text, p, span, div')
                     .map(textOf)
-                    .find(text => /^บริเวณ\s*[:：]/.test(text)) || '';
+                    .filter(text => text.length<90 && /^บริเวณ\s*[:：]/.test(text))
+                    .sort((a,b)=>a.length-b.length)[0] || '';
 
                 return {
                     plan_name: planTitle,
@@ -887,6 +860,8 @@ def run_case_1_dpt(driver, wait, lat, lng, job_id):
     set_input_value(driver, longitude_input, lng)
 
     update_job(job_id, 50, "Case 1/3: กำลังกดค้นหาบน DPT...")
+    get_network_capture(driver).poll()
+    driver._landuse_network_capture = BrowserNetworkCapture(driver)
     click_element(driver, wait, By.XPATH, "//button[@type='submit'][.//span[normalize-space()='ค้นหา']]")
     update_job(job_id, 55, "Case 1/3: กำลังตรวจสอบผลลัพธ์จาก DPT...")
     time.sleep(4)
@@ -906,21 +881,18 @@ def run_case_1_dpt(driver, wait, lat, lng, job_id):
 
     update_job(job_id, 70, "กำลังอ่านเฉพาะสีและหมายเลขบริเวณจาก DPT")
     page = extract_dpt_page_summary(driver)
-    identity = zoning_identity(
-        page.get("plan_name") or parsed.get("plan_name"),
-        page.get("area_text") or parsed.get("code"),
-        parsed.get("color"), page.get("landuse_name"), parsed.get("landuse_name")
-    )
-    # Recover code from exact API NAME if the displayed label is not parseable.
-    if not identity["zone_code"]:
-        identity = zoning_identity(page.get("plan_name") or parsed.get("plan_name"),
-            parsed.get("code"), parsed.get("color"), page.get("landuse_name"), parsed.get("landuse_name"))
-    identity["routing"]["effective_date_reported"] = page.get("effective_date") or None
-    update_job(job_id, 75, "ดึงข้อมูลผังสำเร็จ เตรียมค้น PDF กฎหมาย")
+    identity = merge_identity(parsed, page)
+    found = complete(identity)
+    message = ("พบสีและหมายเลขบริเวณ" if found else
+               "DPT พบหมายเลข แต่ยังยืนยันสีไม่ได้ โปรดตรวจชื่อผังและสีใน DPT" if identity["zone_code"] else
+               "DPT ยังไม่ส่งหมายเลขบริเวณและสีที่ใช้ได้")
+    if identity["routing"].get("legend_conflict"):
+        message = "ข้อมูลผังจาก API และผลหน้าจอไม่สอดคล้องกัน ต้องตรวจสอบอีกครั้ง"
+    update_job(job_id, 75, message)
     return {
-        "success": True, "found": bool(identity["zone_code"]), "provider": "dpt",
+        "success": True, "found": found, "provider": "dpt",
         "source": "DPT", "case": "CASE_1_DPT",
-        "message": "DPT point lookup: zoning identity only",
+        "message": message,
         "dpt": identity
     }
 
@@ -1374,7 +1346,7 @@ def process_landuse_check(job_id, lat, lng):
 
         try:
             result = run_case_1_dpt(driver, wait, lat, lng, job_id)
-            update_job(job_id, 100, "ตรวจสอบสำเร็จ: พบข้อมูลจาก DPT", result=result)
+            update_job(job_id, 100, result["message"], result=result)
 
         except BangkokAreaDetected as bangkok_error:
             print("Case 3 Bangkok detected:", str(bangkok_error))
