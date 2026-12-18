@@ -1,15 +1,14 @@
 import React,{useEffect,useRef,useState} from 'react';
 import './legalRag.css';
 import DevelopmentSummary,{DevelopmentInputs,initialSummaryFacts,packSummaryFacts} from './DevelopmentSummary.jsx';
-const ORIGIN='http://127.0.0.1:5000';
-const API=ORIGIN+'/api/v1/legal';
+const API='/api/v1/legal';
 const STATUS={eligible:'เข้าเกณฑ์สมมติ',conditional:'มีเงื่อนไขสมมติ',prohibited:'พบข้อห้ามสมมติ',needs_info:'ข้อมูลไม่เพียงพอ',residential_candidate:'พบการใช้เพื่ออยู่อาศัย · รอยืนยัน',prohibition_candidate:'พบข้อห้ามในฉบับต้นฉบับ',conditional_candidate:'พบเงื่อนไขในฉบับต้นฉบับ',unknown:'ยังสรุปไม่ได้'};
 const DEN={entire_zone:'พื้นที่ทั้งบริเวณผัง',permit_parcel:'แปลงที่ยื่นขออนุญาต',whole_subdivision_project:'พื้นที่โครงการจัดสรรทั้งหมด',saleable_area:'พื้นที่จัดจำหน่าย',unknown:'ฐานไม่ทราบ'};
 const KIND={minimum_open_space:'ที่ว่างขั้นต่ำ',minimum_common_area:'ส่วนกลางขั้นต่ำ',maximum:'สัดส่วนสูงสุด',other_use_maximum:'โควตากิจการอื่น'};
 function current(){return window.getLandMeasureLegalContext?.()||{geometry:null,dptJobId:null,revision:0}}
 async function api(path,options){const response=await fetch(API+path,options);const data=await response.json();if(!response.ok)throw Error(data.message||data.error||'เกิดข้อผิดพลาด');return data}
 function Evidence({item}){
- return <div className="legal-evidence" id={'ev-'+item.id}><b>{item.document}</b><small>{item.synthetic?'เอกสารสมมติ':(item.extraction==='ocr_unverified'?'OCR ยังไม่ตรวจทาน · ต้องเปิด PDF เทียบต้นฉบับ':'ข้อความจาก PDF · ยังไม่ยืนยันฉบับปัจจุบัน')}{item.clause?' · ข้อ '+item.clause:''}{item.page?' · PDF หน้า '+item.page:''}</small><p>{item.text}</p><small>{item.synthetic?'Source: '+item.source:<><a href={ORIGIN+item.local_pdf} target="_blank" rel="noreferrer">เปิด PDF หน้าอ้างอิง</a> · <a href={item.source} target="_blank" rel="noreferrer">แหล่งเอกสาร</a></>} {item.retrieval_score!=null?' · score '+item.retrieval_score:''}</small><small>รหัสหลักฐาน: {item.id}</small></div>
+ return <div className="legal-evidence" id={'ev-'+item.id}><b>{item.document}</b><small>{item.synthetic?'เอกสารสมมติ':(item.extraction==='ocr_unverified'?'OCR ยังไม่ตรวจทาน · ต้องเปิด PDF เทียบต้นฉบับ':'ข้อความจาก PDF · ยังไม่ยืนยันฉบับปัจจุบัน')}{item.clause?' · ข้อ '+item.clause:''}{item.page?' · PDF หน้า '+item.page:''}</small><p>{item.text}</p><small>{item.synthetic?'Source: '+item.source:<><a href={item.local_pdf} target="_blank" rel="noreferrer">เปิด PDF หน้าอ้างอิง</a> · <a href={item.source} target="_blank" rel="noreferrer">แหล่งเอกสาร</a></>} {item.retrieval_score!=null?' · score '+item.retrieval_score:''}</small><small>รหัสหลักฐาน: {item.id}</small></div>
 }
 function UseCard({item,synthetic}){
  let screen=item.screening_status;

@@ -9,7 +9,7 @@ const roadStatuses={unknown:'ยังไม่มีหลักฐานเพ
 const lotStatuses={unknown:'ข้อมูลขนาดแปลงย่อยยังไม่ครบ',below_original_screen:'ต่ำกว่าเกณฑ์คัดกรองฉบับ 2552',meets_original_size_only:'เข้าเกณฑ์ขนาดเบื้องต้น · ยังไม่ใช่การอนุญาต',review_detached_dimension_exception:'ต้องตรวจเงื่อนไขแปลง 60 ตร.ว. ในข้อ 9.1'};
 const railMethods={straight_line:'ระยะเส้นตรง',travel_route:'ระยะตามเส้นทาง',document:'ข้อมูลจากเอกสาร'};
 const denom={entire_zone:'พื้นที่ทั้งบริเวณผัง',permit_parcel:'แปลงที่ยื่นขออนุญาต',whole_subdivision_project:'พื้นที่โครงการทั้งหมด',saleable_area:'พื้นที่ขาย',unknown:'ไม่ทราบฐาน'};
-function Citation({e}){return e?<a className="ds-cite" href={'http://127.0.0.1:5000'+e.local_pdf} target="_blank" rel="noreferrer">{e.document} {e.clause?'ข้อ '+e.clause+' · ':''}PDF หน้า {e.page}</a>:null}
+function Citation({e}){return e?<a className="ds-cite" href={e.local_pdf} target="_blank" rel="noreferrer">{e.document} {e.clause?'ข้อ '+e.clause+' · ':''}PDF หน้า {e.page}</a>:null}
 
 export const initialSummaryFacts={housing_type:'detached',road_name:'',road_source:'',station_name:'',rail_distance_m:'',rail_distance_method:'',frontage_m:'',plot_area_wa:'',plot_width_m:'',plot_depth_m:''};
 export function packSummaryFacts(f){
