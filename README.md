@@ -4,6 +4,15 @@
 
 **Research prototype, not a legal approval system.** คลังเอกสารยังไม่ครบทุกพื้นที่และฉบับแก้ไข ไม่สามารถรับรองว่ากฎหมายทุกฉบับยังมีผลบังคับใช้ ณ วันที่ประเมิน ผลแปลงจริงจึงเป็น screening เท่านั้น
 
+## Run online in GitHub Codespaces (no local installation)
+
+1. On the GitHub repository, choose **Code → Codespaces → Create codespace on main**. Select an available machine according to your account budget. Codespaces uses metered cloud compute/storage; check your quota and stop the codespace when finished.
+2. The dev container installs Python 3.12, Node 22, dependencies and PDF index, then runs Flask and Vite. If the browser does not open automatically, use **Ports → 5173 → Open in Browser**. Keep the forwarded port **Private**; there is no need to forward Flask port 5000.
+3. If needed, in the Codespaces terminal run `bash codespaces.sh setup` followed by `bash codespaces.sh start`. Logs: `output/codespaces/flask.log` and `output/codespaces/vite.log`. The experimental reranker is available at `/experiments/rerank` on the same forwarded web URL.
+4. Try **Legal RAG → สาธิต PDF จริง → หนองเสือสีเขียว → ประเมินข้อกฎหมาย → Export Summary PDF**. DPT live access depends on external network and headless Chromium; the demo uses real bundled PDFs and hypothetical site inputs, not a verified legal determination.
+
+GitHub Pages alone cannot execute the Python backend. Codespaces is a private development preview, not public production hosting. Do not make this research prototype public. [GitHub Codespaces billing](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces).
+
 ## 1. Setup / Run
 
 ต้องมี Python 3.11 หรือ 3.12, Node.js 22+ / npm, Chromium/Google Chrome สำหรับ Selenium และอินเทอร์เน็ตสำหรับ DPT/แผนที่ภายนอก. RAG PDF baseline ทำงานในเครื่องโดยไม่ใช้ API key, ไม่ต้องมี LLM.

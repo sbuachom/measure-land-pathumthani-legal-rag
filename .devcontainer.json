@@ -1,0 +1,15 @@
+{
+  "name": "Measure Land Legal RAG",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": { "label": "Measure Land Web", "onAutoForward": "openBrowser" },
+    "5000": { "label": "Internal Flask (do not expose)", "onAutoForward": "ignore" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "postCreateCommand": "bash codespaces.sh setup",
+  "postStartCommand": "bash codespaces.sh start"
+}

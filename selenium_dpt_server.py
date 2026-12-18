@@ -11,6 +11,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from webdriver_manager.chrome import ChromeDriverManager
 
 import requests
+import os
 import threading
 import traceback
 import uuid
@@ -1332,12 +1333,18 @@ def process_landuse_check(job_id, lat, lng):
     try:
         update_job(job_id, 5, "กำลังเริ่มต้น Browser สำหรับตรวจสอบข้อมูล...")
         options = Options()
-        options.add_argument("--start-maximized")
         options.set_capability("goog:loggingPrefs", {"performance": "ALL"})
-        # เปิดบรรทัดนี้เมื่อนำขึ้น Linux server ที่ไม่มีหน้าจอ:
-        # options.add_argument("--headless=new")
-
-        driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=options)
+        if os.environ.get("DPT_HEADLESS") == "1":
+            options.add_argument("--headless=new")
+            options.add_argument("--window-size=1440,1000")
+            options.add_argument("--disable-dev-shm-usage")
+        else:
+            options.add_argument("--start-maximized")
+        chrome_binary = os.environ.get("DPT_CHROME_BINARY")
+        if chrome_binary:
+            options.binary_location = chrome_binary
+        driver_path = os.environ.get("DPT_CHROMEDRIVER") or ChromeDriverManager().install()
+        driver = webdriver.Chrome(service=Service(driver_path), options=options)
         driver.execute_cdp_cmd("Network.enable", {})
         driver._landuse_network_capture = BrowserNetworkCapture(driver)
         wait = WebDriverWait(driver, 30)
