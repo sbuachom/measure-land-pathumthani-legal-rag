@@ -30,8 +30,6 @@ from legal_rag.routes import create_legal_blueprint
 from legal_rag.integration import validate_polygon
 from legal_rag.zoning import zoning_identity
 app.register_blueprint(create_legal_blueprint(JOBS, JOB_INPUTS))
-from experiments.service import bp as experiment_bp
-app.register_blueprint(experiment_bp)
 
 DPT_URL = "https://landuseplan.dpt.go.th/map/"
 DPT_APPDATA_URL = "https://landuseplan.dpt.go.th/webservices/api/appdata"
