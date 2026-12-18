@@ -86,7 +86,7 @@ def point_in_polygon(point,geometry):
     return inside
 
 from .pdf_rag import evaluate_pdf, corpus_health, MANIFEST
-from .zoning import zoning_identity
+from .zoning import zoning_identity, explicit_color, normalize_code
 
 def point_context(job,job_input,polygon_hash,geometry):
     """Only exact, server-owned point response. Never accept client legal text."""
@@ -95,7 +95,7 @@ def point_context(job,job_input,polygon_hash,geometry):
     result=job.get('result') or {}
     if result.get('provider')!='dpt' or result.get('case')!='CASE_1_DPT' or not result.get('found'):return None
     dpt=result.get('dpt') or {}
-    if not dpt.get('zone_code') or not dpt.get('zone_color'):return None
+    if not dpt.get('zone_code') or not dpt.get('zone_color') or dpt.get('routing',{}).get('legend_conflict'):return None
     return {'zone_color':dpt['zone_color'],'zone_code':dpt['zone_code'],'routing':dpt.get('routing',{}),'source':DPT_SOURCE,'point':job_input.get('point')}
 
 PDF_CASES={
@@ -163,9 +163,31 @@ def pdf_demo(body):
       'estimated_area_m2':case['area_m2'],'dpt_context':ctx,'corpus':corpus_health(),
       'results':rows,'layout_scenario':layout_scenario(case['area_m2'],body.get('layout_nonpark_m2',4000),as_of),'alternatives':[],'missing':MANIFEST['unresolved']}
 
+def manual_review(body):
+    """User-entered zoning, never treated as a verified DPT result."""
+    if set(body)-{'mode','geometry','plan_name','zone_code','zone_color','analysis_date','layout_nonpark_m2'}:
+        raise ValueError('invalid manual review fields')
+    geom,h,area=validate_polygon(body.get('geometry'))
+    plan,code,color=(body.get(k) for k in ('plan_name','zone_code','zone_color'))
+    if not all(isinstance(v,str) and 0<len(v.strip())<=200 for v in (plan,code,color)):
+        raise ValueError('กรุณากรอกชื่อผัง หมายเลข และสี')
+    if not normalize_code(code) or not explicit_color(color):
+        raise ValueError('หมายเลขหรือสีไม่ถูกต้อง')
+    as_of=date.fromisoformat(body.get('analysis_date') or str(date.today()))
+    ctx=zoning_identity(plan,code,color)
+    ctx['routing']['color_source']='user_entered_unverified'
+    ctx['source']='manual_unverified'
+    return {'run_id':str(uuid4()),'synthetic':False,'mode':'manual_review','date':str(as_of),
+            'warning':'ข้อมูลผังที่ผู้ใช้กรอกเอง ยังไม่ได้ยืนยันกับ DPT หรือพื้นที่จริง ไม่ใช่ผลอนุญาต',
+            'estimated_area_m2':area,'geometry_hash':h,'dpt_context':ctx,
+            'corpus':corpus_health(),'missing':MANIFEST['unresolved']+['ยืนยันสีและตำแหน่งกับ DPT และ overlay ทั้งแปลง'],
+            'results':result_rows(ctx,as_of),'layout_scenario':layout_scenario(area,body.get('layout_nonpark_m2'),as_of),'alternatives':[]}
+
+
 def assess(body,jobs,job_inputs):
     if not isinstance(body,dict):raise ValueError('JSON object required')
     if body.get('mode')=='demo':return demo_assess(body)
     if body.get('mode')=='pdf_demo':return pdf_demo(body)
     if body.get('mode')=='actual':return actual_assess(body,jobs,job_inputs)
-    raise ValueError('mode must be demo, pdf_demo or actual')
+    if body.get('mode')=='manual_review':return manual_review(body)
+    raise ValueError('mode must be demo, pdf_demo, manual_review or actual')
