@@ -83,14 +83,3 @@
             pointer-events: auto;
             transform: translateY(0);
         }
-        body.three-mode #map { opacity: 0; }
-        body.three-mode .controls-panel { max-height: 92px; overflow: hidden; }
-        body.three-mode #panel-body { display: none !important; }
-        #three-overlay canvas { cursor: grab; }
-        #three-overlay canvas:active { cursor: grabbing; }
-        .glass-panel {
-            background: rgba(15, 23, 42, 0.84);
-            border: 1px solid rgba(148, 163, 184, 0.35);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
-            backdrop-filter: blur(10px);
-        }

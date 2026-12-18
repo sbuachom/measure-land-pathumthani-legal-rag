@@ -5,7 +5,14 @@ import './styles.css';
 export default function App() {
   const [legalOpen,setLegalOpen] = useState(false);
   const [autoRun,setAutoRun] = useState(0);
-  useEffect(()=>{ const ready=()=>{setAutoRun(k=>k+1);setLegalOpen(true)}; window.addEventListener('land-measure-legal-ready',ready); return ()=>window.removeEventListener('land-measure-legal-ready',ready); },[]);
+  const [manualMode,setManualMode] = useState(false);
+  useEffect(()=>{
+    const ready=()=>{setManualMode(false);setAutoRun(k=>k+1);setLegalOpen(true)};
+    const manual=()=>{setManualMode(true);setAutoRun(k=>k+1);setLegalOpen(true)};
+    window.addEventListener('land-measure-legal-ready',ready);
+    window.addEventListener('land-measure-legal-manual',manual);
+    return ()=>{window.removeEventListener('land-measure-legal-ready',ready);window.removeEventListener('land-measure-legal-manual',manual)};
+  },[]);
   useEffect(() => {
     if (window.__LAND_MEASURE_PRO_LOADED__) return;
     window.__LAND_MEASURE_PRO_LOADED__ = true;
@@ -22,7 +29,7 @@ export default function App() {
 
 <div id="map"></div>
 <button onClick={() => setLegalOpen(true)} style={{position:'fixed',top:16,left:16,zIndex:2700,padding:'10px 18px',background:'#163659',color:'#fff',border:'1px solid #c2d0e0',borderRadius:10,fontWeight:700,boxShadow:'0 3px 12px #16365933'}}>Legal RAG</button>
-{legalOpen && <LegalRagPanel key={autoRun} autoRun={autoRun>0} onClose={() => {setLegalOpen(false);setAutoRun(0)}} />}
+{legalOpen && <LegalRagPanel key={autoRun} initialMode={manualMode?"manual_review":"actual"} autoRun={autoRun>0&&!manualMode} onClose={() => {setLegalOpen(false);setManualMode(false);setAutoRun(0)}} />}
 
 <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[2000] bg-gray-900 text-white px-6 py-3 rounded-full shadow-lg font-medium text-sm flex items-center space-x-3" id="message-box">
 <i className="fas fa-info-circle text-blue-400"></i>
@@ -44,7 +51,10 @@ export default function App() {
         <div id="planning-progress-message" className="text-xs text-slate-500 truncate">กำลังเริ่มประมวลผล...</div>
       </div>
     </div>
-    <span id="planning-progress-percent" className="text-sm font-extrabold text-blue-700">0%</span>
+    <div className="flex shrink-0 items-center gap-3">
+      <span id="planning-progress-percent" className="text-sm font-extrabold text-blue-700">0%</span>
+      <button type="button" className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100" onClick={() => window.stopDptWait?.()}>หยุดรอ</button>
+    </div>
   </div>
   <div className="h-3 w-full overflow-hidden rounded-full bg-blue-100">
     <div id="planning-progress-bar" className="h-full w-0 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-300"></div>
@@ -91,60 +101,6 @@ export default function App() {
   <div id="planning-result-content" className="max-h-[calc(66vh-74px)] overflow-y-auto p-5"></div>
 </div>
 
-
-<div className="hidden fixed inset-0 z-[900] pointer-events-none" id="three-overlay">
-<div className="absolute inset-0 bg-transparent overflow-hidden" id="3d-container">
-<div className="absolute hidden bg-gray-900/90 text-white font-bold px-5 py-3 rounded-xl border-2 border-white shadow-[0_0_15px_rgba(0,0,0,0.55)] transform -translate-x-1/2 -translate-y-1/2 pointer-events-none transition-all duration-75 text-lg md:text-2xl z-20" id="building-label">
-                4 ชั้น (14.0 ม.)
-            </div>
-<div className="absolute top-4 right-4 z-30 glass-panel text-white rounded-2xl w-72 pointer-events-auto overflow-hidden" id="camera-control-panel">
-<div className="flex items-center justify-between px-4 py-3 border-b border-slate-500/30">
-<h3 className="font-bold text-base"><i className="fas fa-video mr-2 text-cyan-300"></i>ควบคุมมุมกล้อง 3D</h3>
-<button className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 transition-colors" onClick={() => window.toggleCameraControlPanel()} title="ย่อ/ขยายแถบควบคุม">
-<i className="fas fa-chevron-up" id="camera-control-chevron"></i>
-</button>
-</div>
-<div className="p-4 space-y-4" id="camera-control-body">
-<div>
-<label className="block text-xs font-semibold text-slate-300 mb-1">เลือกมุมมอง</label>
-<select className="w-full bg-slate-900/90 border border-slate-500 text-white rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-cyan-400" id="cameraPreset" onChange={(e) => window.applyCameraPreset(e.target.value)}>
-<option value="iso">ISO / Isometric</option>
-<option value="bird">Bird Eye</option>
-<option value="front">Front View</option>
-<option value="side">Side View</option>
-<option value="perspective">Perspective</option>
-</select>
-</div>
-<div>
-<div className="flex items-center justify-between mb-1">
-<label className="text-xs font-semibold text-slate-300">หมุนมุมกล้องรอบที่ดิน</label>
-<span className="text-xs text-cyan-300 font-bold" id="camera-angle-value">315°</span>
-</div>
-<input className="w-full accent-cyan-400" id="cameraAngle" max="360" min="0" onInput={(e) => window.setCameraAngleFromInput(e.target.value)} step="1" type="range" defaultValue="315"/>
-</div>
-<div className="grid grid-cols-2 gap-2">
-<button className="bg-slate-700 hover:bg-slate-600 rounded-lg py-2 text-sm font-semibold" onClick={() => window.rotateBuilding(-10)}>
-<i className="fas fa-undo"></i> หมุนตึกซ้าย
-                        </button>
-<button className="bg-slate-700 hover:bg-slate-600 rounded-lg py-2 text-sm font-semibold" onClick={() => window.rotateBuilding(10)}>
-                            หมุนตึกขวา <i className="fas fa-redo"></i>
-</button>
-</div>
-<div className="space-y-1 text-xs text-slate-300 border-t border-slate-500/30 pt-3">
-<p><i className="fas fa-mouse mr-2"></i>ลากเมาส์ซ้าย: หมุนมุมมอง</p>
-<p><i className="fas fa-compress-arrows-alt mr-2"></i>ล้อเมาส์: ซูม</p>
-<p><i className="fas fa-ban mr-2 text-amber-300"></i>ล็อกไม่ให้กล้องลงใต้แผนที่</p>
-</div>
-<button className="w-full bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg shadow-lg text-sm font-semibold" onClick={() => window.close3DModel()}>
-<i className="fas fa-times mr-1"></i> ปิด 3D
-                    </button>
-</div>
-</div>
-<div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 glass-panel text-white px-5 py-3 rounded-xl text-sm font-semibold pointer-events-none">
-                โหมด: <span className="text-green-400">3D</span>   |   หมุนโมเดลบนที่ดินด้วยเมาส์
-            </div>
-</div>
-</div>
 
 <div className="controls-panel absolute bottom-0 left-0 w-full md:bottom-6 md:right-6 md:left-auto md:w-96 md:top-auto bg-white md:rounded-2xl shadow-2xl flex flex-col border border-gray-100 rounded-t-3xl transition-transform duration-300 z-[1000]">
 
@@ -221,7 +177,7 @@ export default function App() {
 <button className="bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 rounded-lg py-2 text-xs font-semibold transition-colors" onClick={() => window.copyLng && window.copyLng()}>
 <i className="fas fa-copy mr-1"></i> Copy Long
                             </button>
-<button className="bg-purple-600 hover:bg-purple-700 text-white rounded-lg py-2 text-xs font-semibold transition-colors" onClick={() => window.openDptCoordinateSearch && window.openDptCoordinateSearch()}>
+<button id="dpt-check-btn" className="bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white rounded-lg py-2 text-xs font-semibold transition-colors" onClick={() => window.openDptCoordinateSearch && window.openDptCoordinateSearch()}>
 <i className="fas fa-search-location mr-1"></i> ตรวจสอบการใช้งาน
                             </button>
 </div>
@@ -250,9 +206,6 @@ export default function App() {
                     </button>
 <button className="flex-1 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-semibold rounded-lg text-sm px-5 py-2.5 text-center transition-colors" onClick={() => window.resetAll && window.resetAll()}>
 <i className="fas fa-rotate-left mr-1"></i> Reset
-                    </button>
-<button className="hidden flex-1 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold rounded-lg text-sm px-5 py-2.5 text-center transition-colors shadow-[0_0_10px_rgba(0,255,255,0.5)]" id="btn-3d" onClick={() => window.show3DModel()}>
-<i className="fas fa-cube mr-1"></i> สร้าง 3D บนที่ดิน
                     </button>
 </div>
 </div>

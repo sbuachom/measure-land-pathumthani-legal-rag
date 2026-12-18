@@ -17,7 +17,6 @@
     "react": "latest",
     "react-dom": "latest",
     "tailwindcss": "3.4.17",
-    "three": "0.128.0",
     "vite": "latest"
   }
 }

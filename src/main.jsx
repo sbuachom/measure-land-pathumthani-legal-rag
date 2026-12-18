@@ -4,8 +4,6 @@ import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import L from 'leaflet';
 import * as turf from '@turf/turf';
-import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet-draw/dist/leaflet.draw.css';
 import '@fortawesome/fontawesome-free/css/all.min.css';
@@ -16,7 +14,6 @@ window.html2canvas = html2canvas;
 window.jspdf = { jsPDF };
 window.L = L;
 window.turf = turf;
-window.THREE = { ...THREE, OrbitControls };
 
 // The legacy drawing core consumes globals. Load Leaflet Draw after global L
 // exists; then mount React so the core begins with all dependencies ready.

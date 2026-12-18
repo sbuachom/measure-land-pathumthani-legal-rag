@@ -23,8 +23,8 @@ function UseCard({item,synthetic}){
  {(item.zones||[]).map(z=><details key={z.zone}><summary>{z.zone} — {STATUS[z.status]}</summary><p className="legal-small">{z.reason}</p>{(z.checks||[]).map((c,i)=><p className="legal-small" key={i}>เงื่อนไขสมมติ: {c.condition.field} {c.condition.op} {c.condition.value} {c.condition.unit} · ข้อมูล: {c.actual??'ไม่ทราบ'} · {c.result}</p>)}{(z.evidence||[]).map(e=><Evidence key={e.id} item={e}/>)}</details>)}
  </article>
 }
-export default function LegalRagPanel({onClose,autoRun=false}){
- const [mode,setMode]=useState('actual'),[cases,setCases]=useState([]),[pdfCases,setPdfCases]=useState([]),[caseId,setCaseId]=useState(''),[pdfId,setPdfId]=useState('nongsuea-green'),[context,setContext]=useState(current),[road,setRoad]=useState(''),[nonpark,setNonpark]=useState(''),[analysisDate,setAnalysisDate]=useState(()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date())),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[health,setHealth]=useState(null);
+export default function LegalRagPanel({onClose,autoRun=false,initialMode="actual"}){
+ const [mode,setMode]=useState(initialMode),[cases,setCases]=useState([]),[pdfCases,setPdfCases]=useState([]),[caseId,setCaseId]=useState(''),[pdfId,setPdfId]=useState('nongsuea-green'),[context,setContext]=useState(current),[road,setRoad]=useState(''),[nonpark,setNonpark]=useState(''),[analysisDate,setAnalysisDate]=useState(()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date())),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[health,setHealth]=useState(null);
  const [manualPlan,setManualPlan]=useState(''),[manualCode,setManualCode]=useState(''),[manualColor,setManualColor]=useState('');
  const [summaryFacts,setSummaryFacts]=useState({...initialSummaryFacts});
  const epoch=useRef(0);

@@ -14,22 +14,6 @@
             }
         }
 
-        function minimizeLandMeasurePanel() {
-            const body = document.getElementById('panel-body');
-            const btn = document.getElementById('minimize-btn');
-            isPanelMinimized = true;
-            body.style.display = 'none';
-            btn.style.transform = 'rotate(180deg)';
-        }
-
-        function restoreLandMeasurePanel() {
-            const body = document.getElementById('panel-body');
-            const btn = document.getElementById('minimize-btn');
-            isPanelMinimized = false;
-            body.style.display = 'block';
-            btn.style.transform = 'rotate(0deg)';
-        }
-
         // Utility for custom notifications (avoids window.alert)
         function showMessage(text) {
             const msgBox = document.getElementById('message-box');
@@ -140,8 +124,7 @@
         }
 
         let selectedFrontageLabel = null;
-        let selectedSegmentIndex = null; // Track which side was selected
-        let currentPolygonCoords = null; // Store coords for 3D
+        let currentPolygonCoords = null; // Parcel geometry for measurements, DPT and Legal RAG
         let centerCoordinateMarker = null; // Marker for polygon center coordinate
         let searchLocationMarker = null; // Marker for searched location
         let currentLocationMarker = null; // Marker for current location
@@ -192,12 +175,10 @@
                     labelDiv.classList.add('selected-road-frontage');
                     selectedFrontageLabel = labelDiv;
                     
-                    // Save the segment index so the 3D model knows which side is the front
-                    selectedSegmentIndex = parseInt(labelDiv.getAttribute('data-segment-index'));
                     
                     // Update input
                     document.getElementById('roadFrontage').value = labelDiv.getAttribute('data-distance');
-                    showMessage("Road frontage selected! The 3D building will face this direction.");
+                    showMessage("Road frontage selected.");
                 });
 
                 drawnItems.addLayer(marker);
@@ -490,12 +471,15 @@
         function hidePlanningProgress(delayMs = 600) {
             const panel = document.getElementById('planning-progress-panel');
             if (!panel) return;
-            setTimeout(() => panel.classList.add('hidden'), delayMs);
+            if (delayMs <= 0) panel.classList.add('hidden');
+            else setTimeout(() => panel.classList.add('hidden'), delayMs);
         }
 
         let latestPlanningResult = null;
         let latestDptJobId = null;
         let legalParcelRevision = 0;
+        let activeDptWait = null;
+        const DPT_WAIT_LIMIT_MS = 45000;
         function getLegalGeometry() {
             if (!currentPolygonCoords || currentPolygonCoords.length < 3) return null;
             const ring = currentPolygonCoords.map(p => [p.lng, p.lat]);
@@ -505,6 +489,8 @@
         window.getLandMeasureLegalContext = () => ({ geometry: getLegalGeometry(), dptJobId: latestDptJobId, revision: legalParcelRevision });
         function invalidateLegalParcel() {
             legalParcelRevision++;
+            if (activeDptWait) activeDptWait.controller.abort();
+            hidePlanningProgress(0);
             latestDptJobId = null;
             resetPlanningResult();
             window.dispatchEvent(new CustomEvent('land-measure-parcel-changed'));
@@ -754,98 +740,117 @@
             panel.classList.remove('hidden');
         }
 
-        async function pollPlanningJob(jobId) {
-            let lastResult = null;
-            for (let i = 0; i < 240; i++) {
-                const response = await fetch(`/job-status/${jobId}`);
-                const status = await response.json();
-
-                const progressValue = status.progress ?? status.percent ?? 0;
-                setPlanningProgress(progressValue, status.message || 'กำลังประมวลผล...');
-
-                const isDone = status.status === 'done' || status.done === true;
-                const isError = status.status === 'error' || status.error;
-
-                if (isError) {
-                    throw new Error(status.error || status.message || "ประมวลผลไม่สำเร็จ");
-                }
-                if (isDone) {
-                    lastResult = status.result || status.data || status;
-                    setPlanningProgress(100, 'ดำเนินการแล้ว กำลังแสดงผลลัพธ์...');
-                    return lastResult;
-                }
-
-                await new Promise(resolve => setTimeout(resolve, 1000));
+        function renderPlanningFailure(message) {
+            resetPlanningResult();
+            const panel = document.getElementById('planning-result-panel');
+            const content = document.getElementById('planning-result-content');
+            const source = document.getElementById('planning-result-source');
+            const collapseIcon = document.getElementById('planning-result-collapse-icon');
+            if (!panel || !content) return;
+            if (source) source.textContent = 'DPT · ยังไม่ได้รับผล';
+            content.classList.remove('hidden');
+            if (collapseIcon) {
+                collapseIcon.classList.remove('fa-chevron-up');
+                collapseIcon.classList.add('fa-chevron-down');
             }
-            throw new Error('หมดเวลารอผลลัพธ์จาก Selenium server');
+            content.innerHTML = `
+                <div class="space-y-3">
+                    <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                        <p class="font-bold text-amber-900">ยังตรวจสอบสีและหมายเลขผังเมืองไม่ได้</p>
+                        <p class="mt-2 text-sm text-amber-900">${escapeHtml(message)}</p>
+                        <p class="mt-2 text-xs text-slate-700">ขอบเขตและพื้นที่ที่วัดไว้ยังอยู่ครบ ระบบไม่เดาสีหรือหมายเลขผังเมือง</p>
+                    </div>
+                    <a class="block text-sm font-semibold text-blue-800 underline" href="https://landuseplan.dpt.go.th/map/" target="_blank" rel="noopener noreferrer">เปิดแผนที่ DPT เพื่อตรวจสีและหมายเลขจริง</a>
+                    <button type="button" id="planning-manual-rag-btn" class="w-full rounded-lg bg-blue-900 p-3 font-bold text-white">กรอกผังเอง → Legal RAG</button>
+                </div>`;
+            document.getElementById('planning-manual-rag-btn')?.addEventListener('click', () => {
+                panel.classList.add('hidden');
+                window.dispatchEvent(new CustomEvent('land-measure-legal-manual'));
+            });
+            panel.classList.remove('hidden');
+        }
+
+        function dptSafeErrorMessage(error, wait) {
+            if (wait.timedOut) return 'รอผล DPT เกิน 45 วินาที ระบบหยุดรอเพื่อให้ใช้งานต่อได้';
+            if (wait.stopped) return 'หยุดรอผล DPT แล้ว สามารถตรวจผังด้วยตนเองได้';
+            const detail = String(error?.message || '');
+            if (/SessionNotCreated|WebDriver|ChromeDriver|Chromium|Chrome instance|Selenium/i.test(detail))
+                return 'เบราว์เซอร์ของระบบตรวจ DPT อัตโนมัติไม่สามารถเริ่มหรือทำงานต่อได้ กรุณาตรวจผังจากเว็บไซต์ DPT แล้วกรอกข้อมูลเอง';
+            return 'ยังรับผลจาก DPT ไม่ได้ กรุณาลองใหม่หรือตรวจผังจากเว็บไซต์ DPT แล้วกรอกข้อมูลเอง';
+        }
+
+        async function pollPlanningJob(jobId, signal) {
+            while (!signal.aborted) {
+                const response = await fetch(`/job-status/${encodeURIComponent(jobId)}`, {signal});
+                if (!response.ok) throw new Error('DPT status request failed');
+                const status = await response.json();
+                if (status.status === 'error' || status.error || status.success === false) {
+                    throw new Error(status.error || status.message || 'DPT failed');
+                }
+                if (status.status === 'done' || status.done === true) {
+                    if (!status.result && !status.data) throw new Error('DPT result missing');
+                    return status.result || status.data;
+                }
+                setPlanningProgress(Math.min(99, status.progress ?? status.percent ?? 0), status.message || 'กำลังประมวลผล...');
+                await new Promise(resolve => {
+                    const finish = () => {clearTimeout(delay);signal.removeEventListener('abort',finish);resolve();};
+                    const delay = setTimeout(finish,750);
+                    if (signal.aborted) finish(); else signal.addEventListener('abort',finish,{once:true});
+                });
+            }
+            throw new Error('DPT wait stopped');
+        }
+
+        function stopDptWait() {
+            if (!activeDptWait) return;
+            activeDptWait.stopped = true;
+            activeDptWait.controller.abort();
         }
 
         async function openDptCoordinateSearch() {
+            if (activeDptWait) return;
             const coord = getCenterCoordinateValues();
             if (!coord) return;
-
             const revision = legalParcelRevision;
             const geometry = getLegalGeometry();
+            const wait = {controller: new AbortController(), timedOut: false, stopped: false};
+            const signal = wait.controller.signal;
+            activeDptWait = wait;
+            const button = document.getElementById('dpt-check-btn');
+            if (button) button.disabled = true;
+            const timer = setTimeout(() => {wait.timedOut = true; wait.controller.abort();}, DPT_WAIT_LIMIT_MS);
             try {
                 resetPlanningResult();
                 window.dispatchEvent(new CustomEvent('land-measure-parcel-changed'));
-                setPlanningProgress(5, 'เริ่มส่งพิกัดไปยัง Selenium server...');
-                showMessage('กำลังตรวจสอบการใช้งาน...');
-                const resultPanel = document.getElementById('planning-result-panel');
-                if (resultPanel) resultPanel.classList.add('hidden');
-
+                setPlanningProgress(5, 'กำลังส่งพิกัดไปตรวจสอบ DPT...');
                 const response = await fetch('/open-dpt', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        lat: coord.lat,
-                        lng: coord.lng,
-                        geometry
-                    })
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({lat: coord.lat, lng: coord.lng, geometry}),
+                    signal
                 });
-
                 const started = await response.json();
-
-                if (!response.ok || !started.success) {
-                    throw new Error(started.message || 'เริ่มประมวลผลไม่สำเร็จ');
-                }
-
-                let result;
-                if (started.job_id) {
-                    result = await pollPlanningJob(started.job_id);
-                } else {
-                    // Backward compatibility for an older synchronous server.
-                    result = started;
-                    setPlanningProgress(100, 'ดำเนินการแล้ว กำลังแสดงผลลัพธ์...');
-                }
-
-                if (revision !== legalParcelRevision) {
-                    hidePlanningProgress(0);
-                    return; // Parcel changed while selenium was running
-                }
-                if (result && result.success !== false) {
-                    latestDptJobId = result.provider === 'dpt' && result.found && result.dpt?.zone_code && result.dpt?.zone_color && !result.dpt?.routing?.legend_conflict ? (started.job_id || null) : null;
-                    window.dispatchEvent(new CustomEvent('land-measure-parcel-changed'));
-                    result.request_coordinate = { lat: coord.lat, lng: coord.lng };
-                    renderPlanningResult(result);
-                    hidePlanningProgress();
-                    if (latestDptJobId) window.dispatchEvent(new CustomEvent('land-measure-legal-ready'));
-
-                    const provider = String(result.provider || result.source || '').toLowerCase();
-                    if (provider === 'bma') {
-                        showMessage('ตรวจสอบการใช้งานแล้ว และแสดงข้อมูลผังเมือง กทม. บนหน้าเว็บไซต์แล้ว');
-                    } else {
-                        showMessage(result.found === false ? (result.message || 'ไม่พบข้อมูล DPT') : 'ตรวจสอบสีและหมายเลขแล้ว → Legal RAG');
-                    }
-                } else {
-                    throw new Error((result && result.message) || 'ค้นหาไม่สำเร็จ');
-                }
+                if (!response.ok || !started.success) throw new Error(started.error || started.message || 'DPT request failed');
+                const result = started.job_id ? await pollPlanningJob(started.job_id, signal) : started;
+                if (revision !== legalParcelRevision) return;
+                if (signal.aborted) throw new Error('DPT wait stopped');
+                if (!result || result.success === false) throw new Error('DPT result failed');
+                latestDptJobId = result.provider === 'dpt' && result.found && result.dpt?.zone_code && result.dpt?.zone_color && !result.dpt?.routing?.legend_conflict ? (started.job_id || null) : null;
+                window.dispatchEvent(new CustomEvent('land-measure-parcel-changed'));
+                result.request_coordinate = {lat: coord.lat, lng: coord.lng};
+                renderPlanningResult(result);
+                if (latestDptJobId) window.dispatchEvent(new CustomEvent('land-measure-legal-ready'));
+                showMessage(String(result.provider || result.source || '').toLowerCase() === 'bma' ? 'แสดงข้อมูลผังเมือง กทม. แล้ว' : latestDptJobId ? 'ตรวจสอบสีและหมายเลขแล้ว → Legal RAG' : 'ยังยืนยันสีและหมายเลขผังไม่ได้');
             } catch (error) {
-                console.error('Planning search error:', error);
-                setPlanningProgress(100, `เกิดข้อผิดพลาด: ${error.message}`);
-                showMessage('ตรวจสอบไม่สำเร็จ กรุณาดูหน้าต่าง Flask/Selenium');
+                if (revision !== legalParcelRevision) return;
+                console.warn('DPT request did not complete:', error);
+                renderPlanningFailure(dptSafeErrorMessage(error, wait));
+                showMessage('ยังยืนยันผล DPT ไม่ได้ · ใช้กรอกผังเองได้');
+            } finally {
+                clearTimeout(timer);
+                hidePlanningProgress(0);
+                activeDptWait = null;
+                if (button) button.disabled = false;
             }
         }
 
@@ -861,9 +866,8 @@
                 // Add shape to map
                 drawnItems.addLayer(layer);
                 
-                currentPolygonCoords = layer.getLatLngs()[0]; // Save for 3D
+                currentPolygonCoords = layer.getLatLngs()[0];
                 invalidateLegalParcel();
-                document.getElementById('btn-3d').classList.remove('hidden'); // Show 3D button
                 
                 // Add distance labels to each side
                 addEdgeLabels(layer);
@@ -912,7 +916,6 @@
                 map.removeLayer(searchLocationMarker);
                 searchLocationMarker = null;
             }
-            document.getElementById('btn-3d').classList.add('hidden'); // Hide 3D button
             showMessage("Map cleared.");
         }
 
@@ -927,7 +930,6 @@
             document.getElementById('roadFrontage').value = '';
             document.getElementById('ruler').value = '';
             selectedFrontageLabel = null;
-            selectedSegmentIndex = null;
             centerCoordinateMarker = null;
             latestCenterLatitude = null;
             latestCenterLongitude = null;
@@ -936,12 +938,6 @@
 
 
         function resetAll() {
-            try {
-                if (isInline3DActive) {
-                    close3DModel();
-                }
-            } catch (e) {}
-
             drawnItems.clearLayers();
 
             if (searchLocationMarker) {
@@ -961,12 +957,9 @@
             const searchInput = document.getElementById('searchInput');
             if (searchInput) searchInput.value = '';
 
-            const btn3d = document.getElementById('btn-3d');
-            if (btn3d) btn3d.classList.add('hidden');
 
             currentPolygonCoords = null;
             selectedFrontageLabel = null;
-            selectedSegmentIndex = null;
             latestCenterLatitude = null;
             latestCenterLongitude = null;
 
@@ -1115,387 +1108,6 @@
             getCurrentLocation(true);
         }, 1000);
 
-        // ==========================================
-        // Inline 3D Building Simulation (Three.js)
-        // โหมด 3D จะใช้ภาพแผนที่จริงปัจจุบันเป็นพื้น แล้ววางอาคารในกรอบ Polygon
-        // ==========================================
-        let scene, camera, renderer, controls, buildingMesh, groundMesh, boundaryMesh;
-        let is3DInitialized = false;
-        let topCenterVector = null;
-        let isInline3DActive = false;
-        let buildingRotationZ = 0;
-        let mapTextureCanvas = null;
-        let cameraViewState = null;
-        let cameraYawDeg = 315;
-        let cameraElevationDeg = 55;
-        const VISUAL_HEIGHT_RATIO = 5 / 14; // ย่อความสูงให้ 14 เมตร แสดงผลประมาณ 5 เมตร เพื่อให้ดูสมส่วนกับแผนที่
-
-        async function show3DModel() {
-            if (!currentPolygonCoords || currentPolygonCoords.length < 3) {
-                showMessage("กรุณาวาดขอบเขตพื้นที่ก่อน");
-                return;
-            }
-
-            showMessage("กำลังสร้าง 3D บนที่ดินจริง...");
-
-            // จับภาพแผนที่ปัจจุบันก่อนเปิด overlay เพื่อเอามาเป็นพื้น 3D
-            mapTextureCanvas = await captureMapFor3D();
-
-            const overlay = document.getElementById('three-overlay');
-            overlay.classList.remove('hidden');
-            overlay.classList.add('pointer-events-auto');
-            document.body.classList.add('three-mode');
-            minimizeLandMeasurePanel();
-            isInline3DActive = true;
-
-            // ล็อก Leaflet ไว้ เพราะตอนนี้ใช้ภาพแผนที่เป็นพื้นใน Three.js แล้ว
-            map.dragging.disable();
-            map.scrollWheelZoom.disable();
-            map.doubleClickZoom.disable();
-            map.touchZoom.disable();
-
-            init3DViewer();
-            buildBuildingFromCoords(currentPolygonCoords);
-            showMessage("สร้าง 3D บนกรอบที่ดินแล้ว สามารถลากเพื่อหมุนได้");
-        }
-        
-        function close3DModel() {
-            const overlay = document.getElementById('three-overlay');
-            overlay.classList.add('hidden');
-            overlay.classList.remove('pointer-events-auto');
-            document.body.classList.remove('three-mode');
-            restoreLandMeasurePanel();
-            isInline3DActive = false;
-
-            map.dragging.enable();
-            map.scrollWheelZoom.enable();
-            map.doubleClickZoom.enable();
-            map.touchZoom.enable();
-        }
-
-        async function captureMapFor3D() {
-            const mapEl = document.getElementById('map');
-            try {
-                return await html2canvas(mapEl, {
-                    useCORS: true,
-                    allowTaint: true,
-                    backgroundColor: null,
-                    logging: false,
-                    width: mapEl.clientWidth,
-                    height: mapEl.clientHeight,
-                    scale: 1
-                });
-            } catch (err) {
-                console.warn('Map capture failed, using transparent ground.', err);
-                return null;
-            }
-        }
-
-        function init3DViewer() {
-            const container = document.getElementById('3d-container');
-
-            if (is3DInitialized) {
-                resize3DRenderer();
-                return;
-            }
-            
-            scene = new THREE.Scene();
-            scene.background = null;
-            
-            camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 10000);
-
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-            renderer.setClearColor(0x000000, 0);
-            renderer.setSize(container.clientWidth, container.clientHeight);
-            renderer.setPixelRatio(window.devicePixelRatio || 1);
-            renderer.shadowMap.enabled = true;
-            renderer.domElement.style.position = 'absolute';
-            renderer.domElement.style.inset = '0';
-            renderer.domElement.style.pointerEvents = 'auto';
-            container.appendChild(renderer.domElement);
-
-            controls = new THREE.OrbitControls(camera, renderer.domElement);
-            controls.enableDamping = true;
-            controls.dampingFactor = 0.06;
-            controls.enablePan = true;
-            controls.autoRotate = false;
-            controls.minDistance = 80;
-            controls.maxDistance = 4000;
-            controls.screenSpacePanning = false;
-            // ป้องกันการหมุนกล้องลงไปใต้พื้นแผนที่
-            controls.minPolarAngle = 0.08;
-            controls.maxPolarAngle = Math.PI / 2 - 0.08;
-
-            // ให้แกน Z เป็นแนวตั้ง เพื่อหมุนดูอาคารเหมือนโมเดลบนพื้น
-            camera.up.set(0, 0, 1);
-            controls.object.up.set(0, 0, 1);
-            
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.82);
-            scene.add(ambientLight);
-
-            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.95);
-            directionalLight.position.set(250, -400, 700);
-            directionalLight.castShadow = true;
-            scene.add(directionalLight);
-
-            is3DInitialized = true;
-            animate3D();
-            window.addEventListener('resize', resize3DRenderer);
-        }
-
-        function clampCameraAboveGround() {
-            if (!camera || !controls) return;
-            const minCameraHeight = 35;
-            if (camera.position.z < minCameraHeight) {
-                camera.position.z = minCameraHeight;
-                camera.lookAt(controls.target);
-            }
-        }
-
-        function toggleCameraControlPanel() {
-            const body = document.getElementById('camera-control-body');
-            const icon = document.getElementById('camera-control-chevron');
-            const isHidden = body.classList.toggle('hidden');
-            icon.classList.toggle('fa-chevron-down', isHidden);
-            icon.classList.toggle('fa-chevron-up', !isHidden);
-        }
-
-        function applyCameraPreset(preset) {
-            if (!cameraViewState) return;
-            const presets = {
-                bird: { yaw: cameraYawDeg, elevation: 82, distance: 1.05 },
-                iso: { yaw: 315, elevation: 55, distance: 1.65 },
-                front: { yaw: 270, elevation: 34, distance: 1.55 },
-                side: { yaw: 0, elevation: 34, distance: 1.55 },
-                perspective: { yaw: 300, elevation: 48, distance: 1.9 }
-            };
-            const cfg = presets[preset] || presets.iso;
-            cameraYawDeg = cfg.yaw;
-            cameraElevationDeg = cfg.elevation;
-            const angleInput = document.getElementById('cameraAngle');
-            const angleText = document.getElementById('camera-angle-value');
-            if (angleInput) angleInput.value = cameraYawDeg;
-            if (angleText) angleText.innerText = `${Math.round(cameraYawDeg)}°`;
-            setCameraByAngles(cameraYawDeg, cameraElevationDeg, cfg.distance);
-        }
-
-        function setCameraAngleFromInput(value) {
-            if (!cameraViewState) return;
-            cameraYawDeg = parseFloat(value) || 0;
-            const angleText = document.getElementById('camera-angle-value');
-            const presetSelect = document.getElementById('cameraPreset');
-            if (angleText) angleText.innerText = `${Math.round(cameraYawDeg)}°`;
-            if (presetSelect) presetSelect.value = 'perspective';
-            setCameraByAngles(cameraYawDeg, cameraElevationDeg, 1.75);
-        }
-
-        function setCameraByAngles(yawDeg, elevationDeg, distanceMultiplier = 1.65) {
-            if (!camera || !controls || !cameraViewState) return;
-            const target = cameraViewState.target;
-            const distance = Math.max(cameraViewState.maxDim * distanceMultiplier, 180);
-            const yaw = THREE.MathUtils.degToRad(yawDeg);
-            const elevation = THREE.MathUtils.degToRad(elevationDeg);
-            const horizontal = distance * Math.cos(elevation);
-
-            camera.position.set(
-                target.x + Math.cos(yaw) * horizontal,
-                target.y + Math.sin(yaw) * horizontal,
-                target.z + Math.sin(elevation) * distance
-            );
-            camera.lookAt(target);
-            controls.target.copy(target);
-            controls.update();
-        }
-
-        function getMetersToPixels(latlngs, screenPoints) {
-            const ratios = [];
-            for (let i = 0; i < latlngs.length; i++) {
-                const j = (i + 1) % latlngs.length;
-                const meters = map.distance(latlngs[i], latlngs[j]);
-                const pixels = Math.hypot(screenPoints[j].x - screenPoints[i].x, screenPoints[j].y - screenPoints[i].y);
-                if (meters > 0 && pixels > 0) ratios.push(pixels / meters);
-            }
-            if (!ratios.length) return 1;
-            ratios.sort((a, b) => a - b);
-            return ratios[Math.floor(ratios.length / 2)];
-        }
-
-        function resize3DRenderer() {
-            if (!renderer || !camera) return;
-            const container = document.getElementById('3d-container');
-            camera.aspect = container.clientWidth / container.clientHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(container.clientWidth, container.clientHeight);
-        }
-
-        function animate3D() {
-            requestAnimationFrame(animate3D);
-            if (!renderer || !scene || !camera) return;
-            controls.update();
-            clampCameraAboveGround();
-            renderer.render(scene, camera);
-
-            const labelDiv = document.getElementById('building-label');
-            const container = document.getElementById('3d-container');
-            if (topCenterVector && isInline3DActive) {
-                const vector = topCenterVector.clone();
-                if (buildingMesh) buildingMesh.localToWorld(vector);
-                vector.project(camera);
-                if (vector.z > 1) {
-                    labelDiv.classList.add('hidden');
-                } else {
-                    labelDiv.classList.remove('hidden');
-                    const x = (vector.x * 0.5 + 0.5) * container.clientWidth;
-                    const y = (vector.y * -0.5 + 0.5) * container.clientHeight;
-                    labelDiv.style.left = `${x}px`;
-                    labelDiv.style.top = `${y - 38}px`;
-                }
-            } else {
-                labelDiv.classList.add('hidden');
-            }
-        }
-
-        function disposeObject(obj) {
-            if (!obj) return;
-            obj.traverse(child => {
-                if (child.geometry) child.geometry.dispose();
-                if (child.material) {
-                    if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
-                    else child.material.dispose();
-                }
-            });
-            scene.remove(obj);
-        }
-
-        function buildBuildingFromCoords(latlngs) {
-            disposeObject(buildingMesh);
-            disposeObject(groundMesh);
-            disposeObject(boundaryMesh);
-
-            const container = document.getElementById('3d-container');
-            const w = container.clientWidth;
-            const h = container.clientHeight;
-
-            // ใช้พิกัดหน้าจอจริงของ Leaflet เพื่อให้ฐานอาคารตรงกับกรอบที่วาด
-            const screenPoints = latlngs.map(ll => map.latLngToContainerPoint(ll));
-            const xs = screenPoints.map(p => p.x);
-            const ys = screenPoints.map(p => p.y);
-            const minX = Math.min(...xs), maxX = Math.max(...xs);
-            const minY = Math.min(...ys), maxY = Math.max(...ys);
-            const centerX = (minX + maxX) / 2;
-            const centerY = (minY + maxY) / 2;
-            const width = maxX - minX;
-            const depth = maxY - minY;
-            const maxDim = Math.max(width, depth, 120);
-
-            // สร้างพื้นภาพแผนที่จริงทั้งหน้าจอเป็น plane ใน Three.js
-            const groundGeo = new THREE.PlaneGeometry(w, h);
-            let groundMat;
-            if (mapTextureCanvas) {
-                const texture = new THREE.CanvasTexture(mapTextureCanvas);
-                texture.minFilter = THREE.LinearFilter;
-                texture.magFilter = THREE.LinearFilter;
-                groundMat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
-            } else {
-                groundMat = new THREE.MeshBasicMaterial({ color: 0x111827, transparent: true, opacity: 0.15, side: THREE.DoubleSide });
-            }
-            groundMesh = new THREE.Mesh(groundGeo, groundMat);
-            groundMesh.position.set(w / 2, -h / 2, 0);
-            scene.add(groundMesh);
-
-            buildingMesh = new THREE.Group();
-
-            // แปลง Polygon เป็น Shape ของอาคาร โดย x/y ตรงกับ pixel บนแผนที่ และ z เป็นความสูง
-            const shape = new THREE.Shape();
-            screenPoints.forEach((p, i) => {
-                if (i === 0) shape.moveTo(p.x, -p.y);
-                else shape.lineTo(p.x, -p.y);
-            });
-            shape.closePath();
-
-            // The 3D preview retains its original illustrative defaults.
-            // These values are not parcel measurements or legal limits.
-            const floorHeight = 3.5;
-            const totalFloors = 4;
-            const buildingHeightMeters = floorHeight * totalFloors;
-
-            // ย่อ scale ความสูงของ 3D ให้สมส่วนกับแผนที่จริง
-            // ตัวอย่าง: อาคารจริงสูง 14 ม. จะแสดงผลประมาณ 5 ม. ในโมเดล
-            const metersToPixels = getMetersToPixels(latlngs, screenPoints);
-            const visualHeightMeters = buildingHeightMeters * VISUAL_HEIGHT_RATIO;
-            const buildingHeight = Math.max(10, visualHeightMeters * metersToPixels);
-            const visualFloorHeight = buildingHeight / totalFloors;
-
-            document.getElementById('building-label').innerText = `ตัวอย่าง ${totalFloors} ชั้น (${buildingHeightMeters.toFixed(1)} ม.)`;
-
-            const geometry = new THREE.ExtrudeGeometry(shape, {
-                depth: buildingHeight,
-                bevelEnabled: false
-            });
-
-            const material = new THREE.MeshPhysicalMaterial({
-                color: 0x1e88ff,
-                metalness: 0.08,
-                roughness: 0.33,
-                transparent: true,
-                opacity: 0.76,
-                side: THREE.DoubleSide
-            });
-
-            const mainMesh = new THREE.Mesh(geometry, material);
-            mainMesh.castShadow = true;
-            buildingMesh.add(mainMesh);
-
-            const edgeMaterial = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 });
-            buildingMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry), edgeMaterial));
-
-            // เส้นแบ่งชั้นสีขาว: วาดเส้นรอบอาคารทุกระดับชั้นให้เห็นชัดบนตัวตึก
-            const floorShapeGeo = new THREE.ShapeGeometry(shape);
-            const floorEdgesGeo = new THREE.EdgesGeometry(floorShapeGeo);
-            const floorMaterial = new THREE.LineBasicMaterial({
-                color: 0xffffff,
-                transparent: true,
-                opacity: 0.98
-            });
-            for (let i = 1; i < totalFloors; i++) {
-                const floorLine = new THREE.LineSegments(floorEdgesGeo.clone(), floorMaterial.clone());
-                floorLine.position.z = i * visualFloorHeight;
-                buildingMesh.add(floorLine);
-            }
-
-            // เส้นขอบที่ดินสีเหลืองตามกรอบที่วาดไว้
-            const boundaryGeo = new THREE.BufferGeometry();
-            const boundaryVertices = [];
-            screenPoints.forEach(p => boundaryVertices.push(p.x, -p.y, 3));
-            boundaryVertices.push(screenPoints[0].x, -screenPoints[0].y, 3);
-            boundaryGeo.setAttribute('position', new THREE.Float32BufferAttribute(boundaryVertices, 3));
-            boundaryMesh = new THREE.Line(boundaryGeo, new THREE.LineBasicMaterial({ color: 0xffd400, linewidth: 4 }));
-            scene.add(boundaryMesh);
-
-            // หมุนอาคารรอบจุดกลางได้ โดยยังอยู่บนที่ดิน
-            buildingMesh.position.set(centerX, -centerY, 0);
-            buildingMesh.rotation.z = buildingRotationZ;
-            buildingMesh.children.forEach(child => {
-                child.geometry.translate(-centerX, centerY, 0);
-            });
-            scene.add(buildingMesh);
-
-            topCenterVector = new THREE.Vector3(0, 0, buildingHeight + 18);
-
-            // ตั้งกล้องด้วย preset/slider เพื่อให้เลือก Bird Eye, ISO หรือมุมอื่นได้
-            const target = new THREE.Vector3(centerX, -centerY, buildingHeight / 3);
-            cameraViewState = { target, maxDim, buildingHeight };
-            const presetSelect = document.getElementById('cameraPreset');
-            applyCameraPreset(presetSelect ? presetSelect.value : 'iso');
-        }
-
-        function rotateBuilding(degrees) {
-            if (!buildingMesh) return;
-            buildingRotationZ += THREE.MathUtils.degToRad(degrees);
-            buildingMesh.rotation.z = buildingRotationZ;
-            showMessage(`หมุนอาคาร ${degrees > 0 ? 'ขวา' : 'ซ้าย'} ${Math.abs(degrees)}°`);
-        }
-        
         function togglePlanningResultPanel() {
             const content = document.getElementById('planning-result-content');
             const icon = document.getElementById('planning-result-collapse-icon');
@@ -1510,6 +1122,7 @@
         window.copyLat = copyLat;
         window.copyLng = copyLng;
         window.openDptCoordinateSearch = openDptCoordinateSearch;
+        window.stopDptWait = stopDptWait;
         window.getCurrentLocation = getCurrentLocation;
         window.resetAll = resetAll;
         window.togglePlanningResultPanel = togglePlanningResultPanel;
@@ -1519,10 +1132,4 @@
         window.startDrawingRoad = startDrawingRoad;
         window.refreshCurrentMapTiles = refreshCurrentMapTiles;
         window.searchLocation = searchLocation;
-        window.show3DModel = show3DModel;
-        window.close3DModel = close3DModel;
         window.togglePanel = togglePanel;
-        window.toggleCameraControlPanel = toggleCameraControlPanel;
-        window.applyCameraPreset = applyCameraPreset;
-        window.setCameraAngleFromInput = setCameraAngleFromInput;
-        window.rotateBuilding = rotateBuilding;
