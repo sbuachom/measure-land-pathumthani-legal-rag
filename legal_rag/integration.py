@@ -183,9 +183,73 @@ def manual_review(body):
             'results':result_rows(ctx,as_of),'layout_scenario':layout_scenario(area,body.get('layout_nonpark_m2'),as_of),'alternatives':[]}
 
 
+def gis_assess(body):
+    """Recompute reference/demo or use server-owned, parcel-bound import result.
+    Only a complete, unambiguous single zone can route the whole parcel to PDF
+    RAG. Every unambiguous zone is separately screened for multi/partial cases.
+    """
+    from .gis import lookup, imported_result
+    mode=body['mode']
+    common={'mode','road_width_m','analysis_date','layout_nonpark_m2','summary_facts'}
+    extra={'gis':{'geometry'},'gis_demo':{'gis_demo_case'},'gis_import':{'geometry','lookup_id'}}[mode]
+    if set(body)-(common|extra):
+        raise ValueError('invalid GIS assessment fields')
+    as_of=date.fromisoformat(body.get('analysis_date') or str(date.today()))
+    facts=validate_facts(body.get('summary_facts'))
+    road=road_fact(body.get('road_width_m'))
+    if mode=='gis_demo':
+        overlay=lookup('demo',demo_case=body.get('gis_demo_case','multi'))
+    elif mode=='gis':
+        overlay=lookup('actual',geometry=body.get('geometry'))
+        if overlay['dataset']['data_date']>str(as_of):
+            raise ValueError('วันที่ประเมินก่อนวันที่ชุดข้อมูล GIS ต้องใช้ชั้นข้อมูลที่ตรงช่วงเวลา')
+    else:
+        _,fingerprint,_=validate_polygon(body.get('geometry'))
+        overlay=imported_result(body.get('lookup_id'),fingerprint)
+    geom=overlay['parcel_geometry']
+    area=overlay['parcel_area_m2']
+    # Preserve distinction between a genuine PDF corpus and hypothetical zoning.
+    # Never run synthetic legal fixture logic for real PDFs.
+    def context(z):
+        return {k:z[k] for k in ('zone_color','zone_code','routing','source')}
+    if len(overlay['zones'])>12:raise ValueError('พบมากกว่า 12 โซน กรุณาแบ่งพื้นที่เพื่อประเมินทีละส่วน')
+    per_zone=[{'zone':context(z),'area_m2':z['area_m2'],'share_pct':z['share_pct'],
+               'results':result_rows(context(z),as_of)} for z in overlay['zones']]
+    single=overlay['status']=='single_zone' and len(per_zone)==1
+    ctx=per_zone[0]['zone'] if single else None
+    rows=per_zone[0]['results'] if single else result_rows(None,as_of)
+    if not single:
+        for row in rows:
+            row['reason']='ไม่สรุปทั้งแปลงเมื่อมีหลายบริเวณ พื้นที่ไม่ครอบคลุม หรือข้อขัดแย้งของ GIS กรุณาดูหลักฐานแยกโซน'
+    warning={
+        'gis':'GIS อ้างอิงตามรุ่นข้อมูลที่ผู้ดูแลนำเข้า ยังต้องยืนยันผังที่บังคับใช้และข้อกฎหมายล่าสุด ไม่ใช่หนังสือรับรอง',
+        'gis_demo':'GIS และตำแหน่งผังเป็นข้อมูลสมมติ ใช้ PDF จริงเพื่อทดสอบเท่านั้น ห้ามนำไปใช้กับทรัพย์จริง',
+        'gis_import':'GIS จากไฟล์ที่ผู้ใช้นำเข้า ยังไม่ได้ยืนยันแหล่งที่มา รุ่นข้อมูล หรือตำแหน่งโดย DPT ไม่ใช่ผลอนุญาต'
+    }[mode]
+    if not single:warning+=' · ไม่สรุปสิทธิ์หรือพื้นที่ขายรวมของแปลงจากผลหลายโซน/ข้อมูลไม่ครบ'
+    # The layout scenario is geometric arithmetic and not a legal cap.
+    layout=layout_scenario(area,body.get('layout_nonpark_m2'),as_of) if single else None
+    if not single and body.get('layout_nonpark_m2') is not None:
+        # Validate user input even if no aggregate scenario is returned.
+        v=body['layout_nonpark_m2']
+        if type(v) not in (int,float) or not math.isfinite(v) or not 0<=v<=area:
+            raise ValueError('layout_nonpark_m2 must be between 0 and parcel area')
+    missing=MANIFEST['unresolved']+['ตรวจผังฉบับที่มีผลบังคับใช้ ณ วันที่ประเมิน และยืนยันข้อมูลกับหน่วยงาน',
+        'จำนวนแปลงย่อย เขตทาง รูปแปลง จุดระบายน้ำ และข้อจำกัดเฉพาะพื้นที่']
+    if not single:missing+=['แยกพิจารณาแต่ละโซนและตรวจพื้นที่ไม่ครอบคลุม/ทับซ้อน ก่อนสรุปทั้งโครงการ']
+    result={'run_id':str(uuid4()),'synthetic':False,'hypothetical_site':mode=='gis_demo',
+        'gis_synthetic':mode=='gis_demo','mode':mode,'date':str(as_of),'warning':warning,
+        'geometry_hash':overlay['geometry_hash'],'estimated_area_m2':area,'area_method':overlay['area_method'],
+        'input':{'geometry':geom,'facts':{'road_width_m':road}},'gis_overlay':overlay,
+        'zone_assessments':per_zone,'dpt_context':ctx,'corpus':corpus_health(),
+        'missing':missing,'results':rows,'layout_scenario':layout,'alternatives':[]}
+    result['development_summary']=build_summary(result,facts,road,geom)
+    return result
+
 def assess(body,jobs,job_inputs):
     if not isinstance(body,dict):raise ValueError('JSON object required')
     if body.get('mode')=='demo':return demo_assess(body)
+    if body.get('mode') in ('gis','gis_demo','gis_import'):return gis_assess(body)
     if body.get('mode') in ('pdf_demo','actual','manual_review'):
         facts=validate_facts(body.get('summary_facts'))
         road=road_fact(body.get('road_width_m'))
@@ -195,4 +259,4 @@ def assess(body,jobs,job_inputs):
         geometry=validate_polygon(body.get('geometry'))[0] if body['mode']!='pdf_demo' else None
         result['development_summary']=build_summary(result,facts,road,geometry)
         return result
-    raise ValueError('mode must be demo, pdf_demo, manual_review or actual')
+    raise ValueError('mode must be gis, gis_demo, gis_import, demo, pdf_demo, manual_review or actual')

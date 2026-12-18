@@ -1,0 +1,9 @@
+{
+  "type": "FeatureCollection",
+  "synthetic": true,
+  "description": "FICTIONAL geometry and zoning assignment. For software tests only, NOT a map of the actual site.",
+  "features": [
+    {"type":"Feature","properties":{"synthetic":true,"plan_name":"ผังเมืองรวมจังหวัดปทุมธานี พ.ศ. 2558","zone_code":"1.1","zone_color":"สีชมพู"},"geometry":{"type":"Polygon","coordinates":[[[100.55,14.0],[100.552,14.0],[100.552,14.002],[100.55,14.002],[100.55,14.0]]]}},
+    {"type":"Feature","properties":{"synthetic":true,"plan_name":"ผังเมืองรวมจังหวัดปทุมธานี พ.ศ. 2558","zone_code":"2.1","zone_color":"สีม่วง"},"geometry":{"type":"Polygon","coordinates":[[[100.552,14.0],[100.554,14.0],[100.554,14.002],[100.552,14.002],[100.552,14.0]]]}}
+  ]
+}

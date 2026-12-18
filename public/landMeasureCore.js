@@ -81,6 +81,70 @@
         const drawnItems = new L.FeatureGroup();
         map.addLayer(drawnItems);
 
+        // User-supplied cadastral geometry is a separate map layer, not zoning.
+        // Fetch only the viewport at parcel-level zoom; never load all records.
+        let parcelEnabled = true, parcelStatusData = null, parcelLayer = null;
+        let parcelRequest = null, parcelTimer = null, drawingParcel = false;
+        const parcelStatusText = text => {const el=document.getElementById('parcel-layer-status');if(el)el.textContent=text;};
+        const clearParcelLayer = () => {if(parcelLayer)map.removeLayer(parcelLayer);parcelLayer=null;};
+        function selectableParcel(geometry) {
+            const g=geometry?.type==='MultiPolygon'&&geometry.coordinates.length===1?{type:'Polygon',coordinates:geometry.coordinates[0]}:geometry;
+            if(g?.type!=='Polygon'||g.coordinates.length!==1||g.coordinates[0].length<4||g.coordinates[0].length>201)return null;
+            try{if(turf.kinks(g).features.length)return null;}catch(e){return null;}
+            const ring=g.coordinates[0], unique=new Set(ring.slice(0,-1).map(p=>p.join(',')));
+            if(unique.size!==ring.length-1)return null;
+            return g;
+        }
+        function chooseParcel(geometry, source) {
+            const g=selectableParcel(geometry);
+            if(!g){showMessage('รูปแปลงนี้มีหลายส่วน/รูในรูป/จุดจำนวนมาก โปรดวัดด้วยตนเอง');return;}
+            drawnItems.clearLayers();resetInputs();map.closePopup();
+            const polygon=L.polygon(g.coordinates[0].slice(0,-1).map(([lng,lat])=>[lat,lng]),{color:'#EAB308',weight:3,fillOpacity:0.4});
+            map.fire(L.Draw.Event.CREATED,{layer:polygon,layerType:'polygon'});
+            showMessage('เลือกแนวเขตจาก '+source+' · พื้นที่โดยประมาณ');
+        }
+        function bindParcel(feature, layer) {
+            layer.on('click',function(e){
+                if(drawingParcel)return;
+                L.DomEvent.stopPropagation(e);
+                const node=document.createElement('div');
+                const title=document.createElement('b');title.textContent='ขอบเขตที่ดิน';node.appendChild(title);
+                const desc=document.createElement('p');desc.textContent=feature.properties?.source_label||'ข้อมูลที่ผู้ใช้นำเข้า';node.appendChild(desc);
+                const area=document.createElement('p');area.textContent=turf.area(feature).toLocaleString('en-US',{maximumFractionDigits:2})+' ตร.ม. (ประมาณ)';node.appendChild(area);
+                const btn=document.createElement('button');btn.type='button';btn.textContent='เลือกแปลงนี้';btn.className='bg-blue-900 text-white rounded-md px-3 py-2 font-bold';btn.onclick=()=>chooseParcel(feature.geometry,desc.textContent);node.appendChild(btn);
+                const note=document.createElement('p');note.textContent='แนวเขตจากไฟล์ผู้ใช้ ไม่ใช่หลักฐานกรรมสิทธิ์หรือผังสี';note.style.fontSize='10px';node.appendChild(note);
+                L.popup().setLatLng(e.latlng).setContent(node).openOn(map);
+            });
+        }
+        async function loadParcelViewport() {
+            parcelRequest?.abort();clearParcelLayer();
+            if(!parcelEnabled||drawingParcel)return;
+            if(!parcelStatusData){
+                try{const r=await fetch('/api/v1/parcels/status');if(!r.ok)throw Error();parcelStatusData=await r.json();}
+                catch(e){parcelStatusText('ยังเชื่อมต่อชั้นข้อมูลขอบเขตไม่ได้');return;}
+            }
+            if(!parcelEnabled||drawingParcel)return;
+            if(!parcelStatusData.ready){parcelStatusText('ยังไม่ได้ติดตั้งไฟล์ขอบเขตที่ดิน');return;}
+            if(map.getZoom()<17){parcelStatusText('ซูมระดับ 17 ขึ้นไปเพื่อแสดงขอบเขต');return;}
+            const b=map.getBounds(), query=new URLSearchParams({west:b.getWest(),south:b.getSouth(),east:b.getEast(),north:b.getNorth()});
+            const req=new AbortController();parcelRequest=req;parcelStatusText('กำลังโหลดแนวเขตบริเวณที่มองเห็น…');
+            try{
+                const response=await fetch('/api/v1/parcels/viewport?'+query,{signal:req.signal});
+                if(!response.ok)throw Error('viewport request');
+                const data=await response.json();
+                if(req.signal.aborted||req!==parcelRequest||!parcelEnabled||drawingParcel)return;
+                parcelLayer=L.geoJSON(data,{style:{color:'#28e2eb',weight:1.3,opacity:0.95,fillColor:'#29c9d6',fillOpacity:0.06},onEachFeature:bindParcel}).addTo(map);
+                drawnItems.eachLayer(l=>l.bringToFront?.());
+                parcelStatusText(data.truncated?'แสดง '+data.features.length+' ขอบเขต · ซูมเข้าเพื่อดูทั้งหมด':data.zoom_required?'ซูมเข้าเพื่อดูแนวเขต':data.features.length?'แสดง '+data.features.length.toLocaleString()+' ขอบเขต · คลิกเพื่อเลือกแปลง':'ไม่พบแนวเขตบริเวณนี้ในไฟล์ที่นำเข้า');
+            }catch(e){if(!req.signal.aborted)parcelStatusText('ยังโหลดแนวเขตไม่ได้ กรุณาลองใหม่');}
+        }
+        function scheduleParcels(){clearTimeout(parcelTimer);parcelTimer=setTimeout(loadParcelViewport,180);}
+        window.toggleParcelBoundaries=enabled=>{parcelEnabled=enabled;parcelRequest?.abort();clearParcelLayer();enabled?scheduleParcels():parcelStatusText('ปิดชั้นขอบเขตที่ดิน');};
+        map.on('moveend zoomend',scheduleParcels);
+        map.on('draw:drawstart',()=>{drawingParcel=true;parcelRequest?.abort();clearParcelLayer();});
+        map.on('draw:drawstop',()=>{drawingParcel=false;scheduleParcels();});
+        scheduleParcels();
+
         // Setup custom vertex icon (circle, smaller)
         const vertexIcon = L.divIcon({
             className: 'custom-vertex-icon',

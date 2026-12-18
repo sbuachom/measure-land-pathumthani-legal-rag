@@ -6,3 +6,9 @@ __pycache__/
 .env
 *.log
 output/
+
+# Licensed/locally reviewed zoning GIS data, not part of demo repository
+data/gis/
+
+# Geometry-only user parcel files are private runtime data
+data/parcel_layers/
