@@ -230,19 +230,6 @@ export default function App() {
                         </p>
 </div>
 
-<div className="col-span-1 space-y-1 mt-2">
-<label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                            จำนวนชั้น
-                        </label>
-<input className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 block p-2.5 outline-none" id="numFloors" type="number" defaultValue="4"/>
-</div>
-<div className="col-span-1 space-y-1 mt-2">
-<label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                            ความสูง/ชั้น (ม.)
-                        </label>
-<input className="w-full bg-white border border-gray-300 text-gray-800 text-sm rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 block p-2.5 outline-none" id="floorHeight" step="0.1" type="number" defaultValue="3.5"/>
-</div>
-
 <div className="col-span-2 space-y-1">
 <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
 <i className="fas fa-road text-gray-400"></i> Road Frontage Setback (m) <span className="text-[10px] lowercase text-gray-400 font-normal">(Click map label to select)</span>
