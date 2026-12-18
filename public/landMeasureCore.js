@@ -742,7 +742,7 @@
                             <div class="text-xl font-extrabold text-slate-800">${escapeHtml(dpt.zone_code || 'ไม่พบข้อมูล')}</div>
                             <p class="text-xs text-slate-600 mt-2">${route.plan_name ? escapeHtml(route.plan_name) : 'ยังไม่พบชื่อผังเมือง'}</p>
                             <p class="text-xs text-slate-600 mt-2">${route.color_source?.includes('PDF')?'สีอ้างอิงจากบัญชีสี PDF ของผังที่ตรงกัน (ยังต้องยืนยันฉบับปัจจุบัน)':'ข้อมูลพิกัดจุดเดียว'}</p>
-                            ${route.color_evidence_pdf ? '<a class="text-xs underline text-blue-800" href="http://127.0.0.1:5000'+(route.color_evidence_pdf==='/api/v1/legal/pdf/PT_TKL_AMEND_2568#page=1'?'/api/v1/legal/pdf/PT_TKL_AMEND_2568#page=1':'/api/v1/legal/pdf/PT_TKL_AMEND_2565#page=3')+'" target="_blank" rel="noopener noreferrer">เปิดแผนที่และบัญชีสี PDF</a>' : ''}
+                            ${route.color_evidence_pdf ? '<a class="text-xs underline text-blue-800" href="'+(route.color_evidence_pdf==='/api/v1/legal/pdf/PT_TKL_AMEND_2568#page=1'?'/api/v1/legal/pdf/PT_TKL_AMEND_2568#page=1':'/api/v1/legal/pdf/PT_TKL_AMEND_2565#page=3')+'" target="_blank" rel="noopener noreferrer">เปิดแผนที่และบัญชีสี PDF</a>' : ''}
                             ${!complete ? '<p class="text-sm text-amber-800 mt-2">'+escapeHtml(result.message || 'ข้อมูลสีหรือหมายเลขไม่ครบ ต้องตรวจสอบ DPT อีกครั้ง')+'</p><a class="text-xs underline text-blue-800" href="https://landuseplan.dpt.go.th/map/" target="_blank" rel="noopener noreferrer">ตรวจสอบเว็บไซต์ DPT</a><p class="text-xs mt-1">หากตรวจสีด้วยตนเองแล้ว ให้เปิด Legal RAG และเลือกแท็บ กรอกผังเอง</p>' : ''}
                         </div>
                         <button class="w-full bg-blue-900 text-white p-3 rounded-lg font-bold" id="planning-legal-rag-btn" ${complete?'':'disabled style="opacity:0.5;cursor:not-allowed"'}>${complete?'ตรวจ PDF กฎหมาย':'รอข้อมูลสีและหมายเลขครบ'}</button>
@@ -757,7 +757,7 @@
         async function pollPlanningJob(jobId) {
             let lastResult = null;
             for (let i = 0; i < 240; i++) {
-                const response = await fetch(`http://127.0.0.1:5000/job-status/${jobId}`);
+                const response = await fetch(`/job-status/${jobId}`);
                 const status = await response.json();
 
                 const progressValue = status.progress ?? status.percent ?? 0;
@@ -794,7 +794,7 @@
                 const resultPanel = document.getElementById('planning-result-panel');
                 if (resultPanel) resultPanel.classList.add('hidden');
 
-                const response = await fetch('http://127.0.0.1:5000/open-dpt', {
+                const response = await fetch('/open-dpt', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
