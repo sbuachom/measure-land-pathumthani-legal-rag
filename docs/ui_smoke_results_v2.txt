@@ -1,0 +1,4 @@
+PASS: interactive map click drawing
+PASS: actual PDF demo, source citations, 5% project and 800 sqm example
+PASS: Leaflet drawing → React → Flask actual Polygon review-only (3 needs_info); demo 002 + 007 statuses, alternative and evidence.
+Page errors: []

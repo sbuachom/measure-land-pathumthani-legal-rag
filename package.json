@@ -1,0 +1,23 @@
+{
+  "scripts": {
+    "dev": "node node_modules/vite/bin/vite.js --host 127.0.0.1",
+    "build": "node node_modules/vite/bin/vite.js build",
+    "preview": "node node_modules/vite/bin/vite.js preview"
+  },
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "6.4.0",
+    "@turf/turf": "6.5.0",
+    "@vitejs/plugin-react": "latest",
+    "autoprefixer": "10.7.1",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
+    "leaflet": "1.9.4",
+    "leaflet-draw": "1.0.4",
+    "postcss": "8.5.35",
+    "react": "latest",
+    "react-dom": "latest",
+    "tailwindcss": "3.4.17",
+    "three": "0.128.0",
+    "vite": "latest"
+  }
+}

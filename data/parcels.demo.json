@@ -1,0 +1,1822 @@
+[
+  {
+    "case_id": "DEMO-PT-001",
+    "scenario": "res-wide",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 15,
+      "area_m2": 1600
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "eligible"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-002",
+    "scenario": "res-mid",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 10,
+      "area_m2": 1680
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-003",
+    "scenario": "res-narrow",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 8,
+      "area_m2": 1760
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "conditional",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-004",
+    "scenario": "res-boundary",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 9.1,
+      "area_m2": 1840
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-005",
+    "scenario": "res-missing",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 1920
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-006",
+    "scenario": "mixed",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 2000
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-007",
+    "scenario": "protected",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 2080
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-008",
+    "scenario": "cross-res-mix",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 2160
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-009",
+    "scenario": "cross-res-prot",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 2240
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-010",
+    "scenario": "unmapped",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-UNKNOWN"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 2320
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-011",
+    "scenario": "res-wide",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 15,
+      "area_m2": 2400
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "eligible"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-012",
+    "scenario": "res-mid",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 10,
+      "area_m2": 2480
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-013",
+    "scenario": "res-narrow",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 8,
+      "area_m2": 2560
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "conditional",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-014",
+    "scenario": "res-boundary",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 9.1,
+      "area_m2": 2640
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-015",
+    "scenario": "res-missing",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 2720
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-016",
+    "scenario": "mixed",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 2800
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-017",
+    "scenario": "protected",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 2880
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-018",
+    "scenario": "cross-res-mix",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 2960
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-019",
+    "scenario": "cross-res-prot",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 3040
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-020",
+    "scenario": "unmapped",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-UNKNOWN"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 3120
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-021",
+    "scenario": "res-wide",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 15,
+      "area_m2": 3200
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "eligible"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-022",
+    "scenario": "res-mid",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 10,
+      "area_m2": 3280
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-023",
+    "scenario": "res-narrow",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 8,
+      "area_m2": 3360
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "conditional",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-024",
+    "scenario": "res-boundary",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 9.1,
+      "area_m2": 3440
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-025",
+    "scenario": "res-missing",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 3520
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-026",
+    "scenario": "mixed",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 3600
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-027",
+    "scenario": "protected",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 3680
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-028",
+    "scenario": "cross-res-mix",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 3760
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-029",
+    "scenario": "cross-res-prot",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 3840
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-030",
+    "scenario": "unmapped",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-UNKNOWN"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 3920
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-031",
+    "scenario": "res-wide",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 15,
+      "area_m2": 4000
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "eligible"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-032",
+    "scenario": "res-mid",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 10,
+      "area_m2": 4080
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-033",
+    "scenario": "res-narrow",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 8,
+      "area_m2": 4160
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "conditional",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-034",
+    "scenario": "res-boundary",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 9.1,
+      "area_m2": 4240
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-035",
+    "scenario": "res-missing",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 4320
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-036",
+    "scenario": "mixed",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 4400
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-037",
+    "scenario": "protected",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 4480
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-038",
+    "scenario": "cross-res-mix",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 4560
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-039",
+    "scenario": "cross-res-prot",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 4640
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-040",
+    "scenario": "unmapped",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-UNKNOWN"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 4720
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-041",
+    "scenario": "res-wide",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 15,
+      "area_m2": 4800
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "eligible"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-042",
+    "scenario": "res-mid",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 10,
+      "area_m2": 4880
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-043",
+    "scenario": "res-narrow",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 8,
+      "area_m2": 4960
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "conditional",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-044",
+    "scenario": "res-boundary",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 9.1,
+      "area_m2": 5040
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-045",
+    "scenario": "res-missing",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 5120
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-046",
+    "scenario": "mixed",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 5200
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-047",
+    "scenario": "protected",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 5280
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-048",
+    "scenario": "cross-res-mix",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 5360
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-049",
+    "scenario": "cross-res-prot",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 5440
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-050",
+    "scenario": "unmapped",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-UNKNOWN"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 5520
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-051",
+    "scenario": "res-wide",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 15,
+      "area_m2": 5600
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "eligible"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-052",
+    "scenario": "res-mid",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 10,
+      "area_m2": 5680
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-053",
+    "scenario": "res-narrow",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 8,
+      "area_m2": 5760
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "conditional",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-054",
+    "scenario": "res-boundary",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 9.1,
+      "area_m2": 5840
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-055",
+    "scenario": "res-missing",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 5920
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-056",
+    "scenario": "mixed",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 6000
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-057",
+    "scenario": "protected",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 6080
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-058",
+    "scenario": "cross-res-mix",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 6160
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-059",
+    "scenario": "cross-res-prot",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 6240
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-060",
+    "scenario": "unmapped",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-UNKNOWN"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 6320
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-061",
+    "scenario": "res-wide",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 15,
+      "area_m2": 6400
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "eligible"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-062",
+    "scenario": "res-mid",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 10,
+      "area_m2": 6480
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-063",
+    "scenario": "res-narrow",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 8,
+      "area_m2": 6560
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "conditional",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-064",
+    "scenario": "res-boundary",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 9.1,
+      "area_m2": 6640
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-065",
+    "scenario": "res-missing",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 6720
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-066",
+    "scenario": "mixed",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 6800
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-067",
+    "scenario": "protected",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 6880
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-068",
+    "scenario": "cross-res-mix",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 6960
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-069",
+    "scenario": "cross-res-prot",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 7040
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-070",
+    "scenario": "unmapped",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-UNKNOWN"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 7120
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-071",
+    "scenario": "res-wide",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 15,
+      "area_m2": 7200
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "eligible"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-072",
+    "scenario": "res-mid",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 10,
+      "area_m2": 7280
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-073",
+    "scenario": "res-narrow",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 8,
+      "area_m2": 7360
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "conditional",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-074",
+    "scenario": "res-boundary",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 9.1,
+      "area_m2": 7440
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-075",
+    "scenario": "res-missing",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 7520
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-076",
+    "scenario": "mixed",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 7600
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-077",
+    "scenario": "protected",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 7680
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-078",
+    "scenario": "cross-res-mix",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 7760
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-079",
+    "scenario": "cross-res-prot",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 7840
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-080",
+    "scenario": "unmapped",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-UNKNOWN"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 7920
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-081",
+    "scenario": "res-wide",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 15,
+      "area_m2": 8000
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "eligible"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-082",
+    "scenario": "res-mid",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 10,
+      "area_m2": 8080
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-083",
+    "scenario": "res-narrow",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 8,
+      "area_m2": 8160
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "conditional",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-084",
+    "scenario": "res-boundary",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 9.1,
+      "area_m2": 8240
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-085",
+    "scenario": "res-missing",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 8320
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-086",
+    "scenario": "mixed",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 8400
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-087",
+    "scenario": "protected",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 8480
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-088",
+    "scenario": "cross-res-mix",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 8560
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-089",
+    "scenario": "cross-res-prot",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 8640
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-090",
+    "scenario": "unmapped",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-UNKNOWN"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 8720
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-091",
+    "scenario": "res-wide",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 15,
+      "area_m2": 8800
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "eligible"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-092",
+    "scenario": "res-mid",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 10,
+      "area_m2": 8880
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-093",
+    "scenario": "res-narrow",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 8,
+      "area_m2": 8960
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "conditional",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-094",
+    "scenario": "res-boundary",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": 9.1,
+      "area_m2": 9040
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "conditional"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-095",
+    "scenario": "res-missing",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 9120
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-096",
+    "scenario": "mixed",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 9200
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-097",
+    "scenario": "protected",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": null,
+      "area_m2": 9280
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-098",
+    "scenario": "cross-res-mix",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-MIX"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 9360
+    },
+    "expected": {
+      "detached": "eligible",
+      "semi_detached": "eligible",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-099",
+    "scenario": "cross-res-prot",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-RES",
+      "DEMO-PROT"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 9440
+    },
+    "expected": {
+      "detached": "prohibited",
+      "semi_detached": "prohibited",
+      "townhouse": "prohibited"
+    }
+  },
+  {
+    "case_id": "DEMO-PT-100",
+    "scenario": "unmapped",
+    "synthetic": true,
+    "date": "2026-12-18",
+    "zones": [
+      "DEMO-UNKNOWN"
+    ],
+    "facts": {
+      "road_width_m": 12,
+      "area_m2": 9520
+    },
+    "expected": {
+      "detached": "needs_info",
+      "semi_detached": "needs_info",
+      "townhouse": "needs_info"
+    }
+  }
+]

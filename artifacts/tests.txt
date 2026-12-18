@@ -1,0 +1,38 @@
+warning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+test_conflict (test_legal_integration.Tests.test_conflict) ... ok
+test_demo100 (test_legal_integration.Tests.test_demo100) ... ok
+test_demo_alternative_and_multizone (test_legal_integration.Tests.test_demo_alternative_and_multizone) ... ok
+test_dpt_job_context_and_retrieval (test_legal_integration.Tests.test_dpt_job_context_and_retrieval) ... ok
+test_expired_evidence_and_llm_reject (test_legal_integration.Tests.test_expired_evidence_and_llm_reject) ... ok
+test_health_and_cases (test_legal_integration.Tests.test_health_and_cases) ... ok
+test_invalid_bowtie (test_legal_integration.Tests.test_invalid_bowtie) ... ok
+test_invalid_http (test_legal_integration.Tests.test_invalid_http) ... ok
+test_legacy_dpt_endpoint (test_legal_integration.Tests.test_legacy_dpt_endpoint) ... ok
+test_missing_road (test_legal_integration.Tests.test_missing_road) ... ok
+test_real_never_passes_with_no_overlay (test_legal_integration.Tests.test_real_never_passes_with_no_overlay) ... ok
+test_stale_or_outside_dpt (test_legal_integration.Tests.test_stale_or_outside_dpt) ... ok
+test_unclosed (test_legal_integration.Tests.test_unclosed) ... ok
+test_wrong_mode_and_fields (test_legal_integration.Tests.test_wrong_mode_and_fields) ... ok
+test_date_mismatch (test_pdf_rag.PDFRAG.test_date_mismatch) ... ok
+test_different_plan_same_number (test_pdf_rag.PDFRAG.test_different_plan_same_number) ... ok
+test_dpt_allowlist (test_pdf_rag.PDFRAG.test_dpt_allowlist) ... ok
+test_layout_scenario (test_pdf_rag.PDFRAG.test_layout_scenario) ... ok
+test_mismatch (test_pdf_rag.PDFRAG.test_mismatch) ... ok
+test_missing (test_pdf_rag.PDFRAG.test_missing) ... ok
+test_new_tkl_amendment (test_pdf_rag.PDFRAG.test_new_tkl_amendment) ... ok
+test_no_future_law (test_pdf_rag.PDFRAG.test_no_future_law) ... ok
+test_nongsuea_pct (test_pdf_rag.PDFRAG.test_nongsuea_pct) ... ok
+test_pdf_demo_and_grounding (test_pdf_rag.PDFRAG.test_pdf_demo_and_grounding) ... ok
+test_pdf_served (test_pdf_rag.PDFRAG.test_pdf_served) ... ok
+test_prefix (test_pdf_rag.PDFRAG.test_prefix) ... ok
+test_quota_not_parcel (test_pdf_rag.PDFRAG.test_quota_not_parcel) ... ok
+test_special_prohibition (test_pdf_rag.PDFRAG.test_special_prohibition) ... ok
+test_rerank_queries_and_explanation (test_reranker.RerankerTests.test_rerank_queries_and_explanation) ... ok
+test_rerank_ui_page_and_missing_model (test_reranker.RerankerTests.test_rerank_ui_page_and_missing_model) ... ok
+test_rerank_validation_and_http_errors (test_reranker.RerankerTests.test_rerank_validation_and_http_errors) ... ok
+test_split_isolation_and_artifacts (test_reranker.RerankerTests.test_split_isolation_and_artifacts) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 3.999s
+
+OK

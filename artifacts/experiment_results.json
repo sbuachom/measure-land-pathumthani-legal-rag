@@ -1,0 +1,1405 @@
+{
+  "generated_at": "2026-12-18T08:37:47.490911+00:00",
+  "scope": "PT_SUBDIVISION_2552 clauses 7-40",
+  "dataset": {
+    "total_clauses": 34,
+    "total_queries": 68,
+    "total_pairs": 1112,
+    "positive_pairs": 68,
+    "negative_pairs": 1044,
+    "clause_char_min": 93,
+    "clause_char_mean": 599.4,
+    "clause_char_max": 3719,
+    "splits": {
+      "train": {
+        "clauses": 22,
+        "queries": 44,
+        "pairs": 968,
+        "positives": 44
+      },
+      "validation": {
+        "clauses": 6,
+        "queries": 12,
+        "pairs": 72,
+        "positives": 12
+      },
+      "test": {
+        "clauses": 6,
+        "queries": 12,
+        "pairs": 72,
+        "positives": 12
+      }
+    }
+  },
+  "selected_model": "V3",
+  "runs": [
+    {
+      "name": "V1",
+      "feature_count": 1,
+      "train_ms": 4.019,
+      "bundle_kb": 110.71,
+      "validation": {
+        "precision": 0.7857,
+        "recall": 0.9167,
+        "f1": 0.8462,
+        "mrr": 0.9583,
+        "recall_at_1": 0.9167,
+        "recall_at_3": 1.0,
+        "confusion_matrix": [
+          [
+            57,
+            3
+          ],
+          [
+            1,
+            11
+          ]
+        ],
+        "predict_batch_ms": 0.431,
+        "per_query": [
+          {
+            "query_id": "Q003",
+            "gold_clause": 8,
+            "gold_rank": 1,
+            "top_clauses": [
+              8,
+              15,
+              37
+            ],
+            "top_scores": [
+              0.9536,
+              0.0817,
+              0.0375
+            ]
+          },
+          {
+            "query_id": "Q004",
+            "gold_clause": 8,
+            "gold_rank": 1,
+            "top_clauses": [
+              8,
+              15,
+              31
+            ],
+            "top_scores": [
+              0.9997,
+              0.1492,
+              0.0402
+            ]
+          },
+          {
+            "query_id": "Q017",
+            "gold_clause": 15,
+            "gold_rank": 1,
+            "top_clauses": [
+              15,
+              31,
+              37
+            ],
+            "top_scores": [
+              0.9918,
+              0.0187,
+              0.0163
+            ]
+          },
+          {
+            "query_id": "Q018",
+            "gold_clause": 15,
+            "gold_rank": 1,
+            "top_clauses": [
+              15,
+              28,
+              8
+            ],
+            "top_scores": [
+              0.9098,
+              0.1267,
+              0.1088
+            ]
+          },
+          {
+            "query_id": "Q027",
+            "gold_clause": 20,
+            "gold_rank": 1,
+            "top_clauses": [
+              20,
+              28,
+              15
+            ],
+            "top_scores": [
+              0.9978,
+              0.0933,
+              0.043
+            ]
+          },
+          {
+            "query_id": "Q028",
+            "gold_clause": 20,
+            "gold_rank": 1,
+            "top_clauses": [
+              20,
+              28,
+              31
+            ],
+            "top_scores": [
+              0.991,
+              0.0496,
+              0.0147
+            ]
+          },
+          {
+            "query_id": "Q043",
+            "gold_clause": 28,
+            "gold_rank": 1,
+            "top_clauses": [
+              28,
+              31,
+              15
+            ],
+            "top_scores": [
+              1.0,
+              0.7717,
+              0.0695
+            ]
+          },
+          {
+            "query_id": "Q044",
+            "gold_clause": 28,
+            "gold_rank": 1,
+            "top_clauses": [
+              28,
+              8,
+              37
+            ],
+            "top_scores": [
+              0.3459,
+              0.1017,
+              0.0715
+            ]
+          },
+          {
+            "query_id": "Q049",
+            "gold_clause": 31,
+            "gold_rank": 2,
+            "top_clauses": [
+              28,
+              31,
+              15
+            ],
+            "top_scores": [
+              1.0,
+              0.9999,
+              0.0218
+            ]
+          },
+          {
+            "query_id": "Q050",
+            "gold_clause": 31,
+            "gold_rank": 1,
+            "top_clauses": [
+              31,
+              37,
+              15
+            ],
+            "top_scores": [
+              0.9933,
+              0.4319,
+              0.3273
+            ]
+          },
+          {
+            "query_id": "Q061",
+            "gold_clause": 37,
+            "gold_rank": 1,
+            "top_clauses": [
+              37,
+              15,
+              31
+            ],
+            "top_scores": [
+              0.9999,
+              0.8008,
+              0.0926
+            ]
+          },
+          {
+            "query_id": "Q062",
+            "gold_clause": 37,
+            "gold_rank": 1,
+            "top_clauses": [
+              37,
+              31,
+              15
+            ],
+            "top_scores": [
+              1.0,
+              0.3363,
+              0.0516
+            ]
+          }
+        ]
+      },
+      "test": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mrr": 1.0,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "confusion_matrix": [
+          [
+            60,
+            0
+          ],
+          [
+            0,
+            12
+          ]
+        ],
+        "predict_batch_ms": 0.234,
+        "per_query": [
+          {
+            "query_id": "Q005",
+            "gold_clause": 9,
+            "gold_rank": 1,
+            "top_clauses": [
+              9,
+              14,
+              34
+            ],
+            "top_scores": [
+              0.9919,
+              0.0846,
+              0.0526
+            ]
+          },
+          {
+            "query_id": "Q006",
+            "gold_clause": 9,
+            "gold_rank": 1,
+            "top_clauses": [
+              9,
+              14,
+              18
+            ],
+            "top_scores": [
+              0.9763,
+              0.253,
+              0.0716
+            ]
+          },
+          {
+            "query_id": "Q015",
+            "gold_clause": 14,
+            "gold_rank": 1,
+            "top_clauses": [
+              14,
+              18,
+              34
+            ],
+            "top_scores": [
+              0.9571,
+              0.0046,
+              0.0043
+            ]
+          },
+          {
+            "query_id": "Q016",
+            "gold_clause": 14,
+            "gold_rank": 1,
+            "top_clauses": [
+              14,
+              24,
+              9
+            ],
+            "top_scores": [
+              0.9932,
+              0.055,
+              0.0068
+            ]
+          },
+          {
+            "query_id": "Q023",
+            "gold_clause": 18,
+            "gold_rank": 1,
+            "top_clauses": [
+              18,
+              14,
+              24
+            ],
+            "top_scores": [
+              0.999,
+              0.0808,
+              0.0678
+            ]
+          },
+          {
+            "query_id": "Q024",
+            "gold_clause": 18,
+            "gold_rank": 1,
+            "top_clauses": [
+              18,
+              14,
+              24
+            ],
+            "top_scores": [
+              0.9977,
+              0.1456,
+              0.128
+            ]
+          },
+          {
+            "query_id": "Q035",
+            "gold_clause": 24,
+            "gold_rank": 1,
+            "top_clauses": [
+              24,
+              18,
+              14
+            ],
+            "top_scores": [
+              1.0,
+              0.0891,
+              0.021
+            ]
+          },
+          {
+            "query_id": "Q036",
+            "gold_clause": 24,
+            "gold_rank": 1,
+            "top_clauses": [
+              24,
+              18,
+              14
+            ],
+            "top_scores": [
+              0.9996,
+              0.1314,
+              0.0456
+            ]
+          },
+          {
+            "query_id": "Q055",
+            "gold_clause": 34,
+            "gold_rank": 1,
+            "top_clauses": [
+              34,
+              14,
+              9
+            ],
+            "top_scores": [
+              0.9999,
+              0.038,
+              0.0355
+            ]
+          },
+          {
+            "query_id": "Q056",
+            "gold_clause": 34,
+            "gold_rank": 1,
+            "top_clauses": [
+              34,
+              9,
+              14
+            ],
+            "top_scores": [
+              0.9991,
+              0.2903,
+              0.082
+            ]
+          },
+          {
+            "query_id": "Q059",
+            "gold_clause": 36,
+            "gold_rank": 1,
+            "top_clauses": [
+              36,
+              14,
+              18
+            ],
+            "top_scores": [
+              1.0,
+              0.0255,
+              0.0223
+            ]
+          },
+          {
+            "query_id": "Q060",
+            "gold_clause": 36,
+            "gold_rank": 1,
+            "top_clauses": [
+              36,
+              18,
+              14
+            ],
+            "top_scores": [
+              1.0,
+              0.0972,
+              0.0708
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "V2",
+      "feature_count": 9,
+      "train_ms": 4.571,
+      "bundle_kb": 111.03,
+      "validation": {
+        "precision": 0.8571,
+        "recall": 1.0,
+        "f1": 0.9231,
+        "mrr": 0.9583,
+        "recall_at_1": 0.9167,
+        "recall_at_3": 1.0,
+        "confusion_matrix": [
+          [
+            58,
+            2
+          ],
+          [
+            0,
+            12
+          ]
+        ],
+        "predict_batch_ms": 0.456,
+        "per_query": [
+          {
+            "query_id": "Q003",
+            "gold_clause": 8,
+            "gold_rank": 1,
+            "top_clauses": [
+              8,
+              15,
+              37
+            ],
+            "top_scores": [
+              0.868,
+              0.0651,
+              0.0166
+            ]
+          },
+          {
+            "query_id": "Q004",
+            "gold_clause": 8,
+            "gold_rank": 1,
+            "top_clauses": [
+              8,
+              15,
+              31
+            ],
+            "top_scores": [
+              0.9973,
+              0.136,
+              0.0304
+            ]
+          },
+          {
+            "query_id": "Q017",
+            "gold_clause": 15,
+            "gold_rank": 1,
+            "top_clauses": [
+              15,
+              28,
+              31
+            ],
+            "top_scores": [
+              0.9952,
+              0.0101,
+              0.0023
+            ]
+          },
+          {
+            "query_id": "Q018",
+            "gold_clause": 15,
+            "gold_rank": 1,
+            "top_clauses": [
+              15,
+              28,
+              31
+            ],
+            "top_scores": [
+              0.9371,
+              0.0869,
+              0.0678
+            ]
+          },
+          {
+            "query_id": "Q027",
+            "gold_clause": 20,
+            "gold_rank": 1,
+            "top_clauses": [
+              20,
+              28,
+              15
+            ],
+            "top_scores": [
+              0.9925,
+              0.0568,
+              0.0387
+            ]
+          },
+          {
+            "query_id": "Q028",
+            "gold_clause": 20,
+            "gold_rank": 1,
+            "top_clauses": [
+              20,
+              28,
+              31
+            ],
+            "top_scores": [
+              0.9712,
+              0.035,
+              0.0046
+            ]
+          },
+          {
+            "query_id": "Q043",
+            "gold_clause": 28,
+            "gold_rank": 1,
+            "top_clauses": [
+              28,
+              31,
+              15
+            ],
+            "top_scores": [
+              1.0,
+              0.2999,
+              0.024
+            ]
+          },
+          {
+            "query_id": "Q044",
+            "gold_clause": 28,
+            "gold_rank": 1,
+            "top_clauses": [
+              28,
+              15,
+              8
+            ],
+            "top_scores": [
+              0.7032,
+              0.0693,
+              0.0372
+            ]
+          },
+          {
+            "query_id": "Q049",
+            "gold_clause": 31,
+            "gold_rank": 2,
+            "top_clauses": [
+              28,
+              31,
+              15
+            ],
+            "top_scores": [
+              0.999,
+              0.998,
+              0.0055
+            ]
+          },
+          {
+            "query_id": "Q050",
+            "gold_clause": 31,
+            "gold_rank": 1,
+            "top_clauses": [
+              31,
+              37,
+              28
+            ],
+            "top_scores": [
+              0.9935,
+              0.1192,
+              0.1184
+            ]
+          },
+          {
+            "query_id": "Q061",
+            "gold_clause": 37,
+            "gold_rank": 1,
+            "top_clauses": [
+              37,
+              15,
+              28
+            ],
+            "top_scores": [
+              0.9995,
+              0.6243,
+              0.0276
+            ]
+          },
+          {
+            "query_id": "Q062",
+            "gold_clause": 37,
+            "gold_rank": 1,
+            "top_clauses": [
+              37,
+              31,
+              15
+            ],
+            "top_scores": [
+              0.9998,
+              0.133,
+              0.0174
+            ]
+          }
+        ]
+      },
+      "test": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mrr": 1.0,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "confusion_matrix": [
+          [
+            60,
+            0
+          ],
+          [
+            0,
+            12
+          ]
+        ],
+        "predict_batch_ms": 0.232,
+        "per_query": [
+          {
+            "query_id": "Q005",
+            "gold_clause": 9,
+            "gold_rank": 1,
+            "top_clauses": [
+              9,
+              14,
+              34
+            ],
+            "top_scores": [
+              0.9607,
+              0.0847,
+              0.0208
+            ]
+          },
+          {
+            "query_id": "Q006",
+            "gold_clause": 9,
+            "gold_rank": 1,
+            "top_clauses": [
+              9,
+              14,
+              18
+            ],
+            "top_scores": [
+              0.8866,
+              0.3486,
+              0.0148
+            ]
+          },
+          {
+            "query_id": "Q015",
+            "gold_clause": 14,
+            "gold_rank": 1,
+            "top_clauses": [
+              14,
+              18,
+              34
+            ],
+            "top_scores": [
+              0.9657,
+              0.0013,
+              0.0007
+            ]
+          },
+          {
+            "query_id": "Q016",
+            "gold_clause": 14,
+            "gold_rank": 1,
+            "top_clauses": [
+              14,
+              24,
+              34
+            ],
+            "top_scores": [
+              0.9922,
+              0.0068,
+              0.0015
+            ]
+          },
+          {
+            "query_id": "Q023",
+            "gold_clause": 18,
+            "gold_rank": 1,
+            "top_clauses": [
+              18,
+              14,
+              24
+            ],
+            "top_scores": [
+              0.9973,
+              0.0743,
+              0.0142
+            ]
+          },
+          {
+            "query_id": "Q024",
+            "gold_clause": 18,
+            "gold_rank": 1,
+            "top_clauses": [
+              18,
+              14,
+              24
+            ],
+            "top_scores": [
+              0.9931,
+              0.2052,
+              0.0491
+            ]
+          },
+          {
+            "query_id": "Q035",
+            "gold_clause": 24,
+            "gold_rank": 1,
+            "top_clauses": [
+              24,
+              18,
+              14
+            ],
+            "top_scores": [
+              0.9987,
+              0.0298,
+              0.0109
+            ]
+          },
+          {
+            "query_id": "Q036",
+            "gold_clause": 24,
+            "gold_rank": 1,
+            "top_clauses": [
+              24,
+              18,
+              14
+            ],
+            "top_scores": [
+              0.9909,
+              0.0478,
+              0.0337
+            ]
+          },
+          {
+            "query_id": "Q055",
+            "gold_clause": 34,
+            "gold_rank": 1,
+            "top_clauses": [
+              34,
+              14,
+              24
+            ],
+            "top_scores": [
+              0.9961,
+              0.0251,
+              0.0093
+            ]
+          },
+          {
+            "query_id": "Q056",
+            "gold_clause": 34,
+            "gold_rank": 1,
+            "top_clauses": [
+              34,
+              9,
+              14
+            ],
+            "top_scores": [
+              0.9952,
+              0.0896,
+              0.0631
+            ]
+          },
+          {
+            "query_id": "Q059",
+            "gold_clause": 36,
+            "gold_rank": 1,
+            "top_clauses": [
+              36,
+              14,
+              18
+            ],
+            "top_scores": [
+              1.0,
+              0.0162,
+              0.0091
+            ]
+          },
+          {
+            "query_id": "Q060",
+            "gold_clause": 36,
+            "gold_rank": 1,
+            "top_clauses": [
+              36,
+              14,
+              18
+            ],
+            "top_scores": [
+              1.0,
+              0.0689,
+              0.0603
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "V3",
+      "feature_count": 9,
+      "train_ms": 121.525,
+      "bundle_kb": 159.85,
+      "validation": {
+        "precision": 0.9167,
+        "recall": 0.9167,
+        "f1": 0.9167,
+        "mrr": 1.0,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "confusion_matrix": [
+          [
+            59,
+            1
+          ],
+          [
+            1,
+            11
+          ]
+        ],
+        "predict_batch_ms": 4.76,
+        "per_query": [
+          {
+            "query_id": "Q003",
+            "gold_clause": 8,
+            "gold_rank": 1,
+            "top_clauses": [
+              8,
+              15,
+              20
+            ],
+            "top_scores": [
+              0.6105,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q004",
+            "gold_clause": 8,
+            "gold_rank": 1,
+            "top_clauses": [
+              8,
+              15,
+              20
+            ],
+            "top_scores": [
+              1.0,
+              0.0113,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q017",
+            "gold_clause": 15,
+            "gold_rank": 1,
+            "top_clauses": [
+              15,
+              8,
+              20
+            ],
+            "top_scores": [
+              0.9434,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q018",
+            "gold_clause": 15,
+            "gold_rank": 1,
+            "top_clauses": [
+              15,
+              28,
+              8
+            ],
+            "top_scores": [
+              0.8675,
+              0.0262,
+              0.0113
+            ]
+          },
+          {
+            "query_id": "Q027",
+            "gold_clause": 20,
+            "gold_rank": 1,
+            "top_clauses": [
+              20,
+              28,
+              8
+            ],
+            "top_scores": [
+              1.0,
+              0.0993,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q028",
+            "gold_clause": 20,
+            "gold_rank": 1,
+            "top_clauses": [
+              20,
+              28,
+              15
+            ],
+            "top_scores": [
+              0.9695,
+              0.0157,
+              0.0056
+            ]
+          },
+          {
+            "query_id": "Q043",
+            "gold_clause": 28,
+            "gold_rank": 1,
+            "top_clauses": [
+              28,
+              31,
+              20
+            ],
+            "top_scores": [
+              1.0,
+              0.3575,
+              0.0048
+            ]
+          },
+          {
+            "query_id": "Q044",
+            "gold_clause": 28,
+            "gold_rank": 1,
+            "top_clauses": [
+              28,
+              8,
+              15
+            ],
+            "top_scores": [
+              0.4979,
+              0.0048,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q049",
+            "gold_clause": 31,
+            "gold_rank": 1,
+            "top_clauses": [
+              31,
+              28,
+              8
+            ],
+            "top_scores": [
+              0.9768,
+              0.6753,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q050",
+            "gold_clause": 31,
+            "gold_rank": 1,
+            "top_clauses": [
+              31,
+              37,
+              15
+            ],
+            "top_scores": [
+              0.9847,
+              0.3605,
+              0.2196
+            ]
+          },
+          {
+            "query_id": "Q061",
+            "gold_clause": 37,
+            "gold_rank": 1,
+            "top_clauses": [
+              37,
+              15,
+              28
+            ],
+            "top_scores": [
+              1.0,
+              0.4936,
+              0.0212
+            ]
+          },
+          {
+            "query_id": "Q062",
+            "gold_clause": 37,
+            "gold_rank": 1,
+            "top_clauses": [
+              37,
+              31,
+              8
+            ],
+            "top_scores": [
+              1.0,
+              0.1984,
+              0.0
+            ]
+          }
+        ]
+      },
+      "test": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mrr": 1.0,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "confusion_matrix": [
+          [
+            60,
+            0
+          ],
+          [
+            0,
+            12
+          ]
+        ],
+        "predict_batch_ms": 4.379,
+        "per_query": [
+          {
+            "query_id": "Q005",
+            "gold_clause": 9,
+            "gold_rank": 1,
+            "top_clauses": [
+              9,
+              14,
+              34
+            ],
+            "top_scores": [
+              0.8889,
+              0.0278,
+              0.0048
+            ]
+          },
+          {
+            "query_id": "Q006",
+            "gold_clause": 9,
+            "gold_rank": 1,
+            "top_clauses": [
+              9,
+              14,
+              18
+            ],
+            "top_scores": [
+              0.6726,
+              0.0545,
+              0.0048
+            ]
+          },
+          {
+            "query_id": "Q015",
+            "gold_clause": 14,
+            "gold_rank": 1,
+            "top_clauses": [
+              14,
+              9,
+              18
+            ],
+            "top_scores": [
+              0.8767,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q016",
+            "gold_clause": 14,
+            "gold_rank": 1,
+            "top_clauses": [
+              14,
+              24,
+              9
+            ],
+            "top_scores": [
+              0.9613,
+              0.0832,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q023",
+            "gold_clause": 18,
+            "gold_rank": 1,
+            "top_clauses": [
+              18,
+              9,
+              14
+            ],
+            "top_scores": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q024",
+            "gold_clause": 18,
+            "gold_rank": 1,
+            "top_clauses": [
+              18,
+              14,
+              9
+            ],
+            "top_scores": [
+              1.0,
+              0.0117,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q035",
+            "gold_clause": 24,
+            "gold_rank": 1,
+            "top_clauses": [
+              24,
+              18,
+              9
+            ],
+            "top_scores": [
+              0.9308,
+              0.0168,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q036",
+            "gold_clause": 24,
+            "gold_rank": 1,
+            "top_clauses": [
+              24,
+              18,
+              9
+            ],
+            "top_scores": [
+              0.8049,
+              0.0048,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q055",
+            "gold_clause": 34,
+            "gold_rank": 1,
+            "top_clauses": [
+              34,
+              9,
+              14
+            ],
+            "top_scores": [
+              0.938,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q056",
+            "gold_clause": 34,
+            "gold_rank": 1,
+            "top_clauses": [
+              34,
+              9,
+              14
+            ],
+            "top_scores": [
+              0.9833,
+              0.4135,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q059",
+            "gold_clause": 36,
+            "gold_rank": 1,
+            "top_clauses": [
+              36,
+              9,
+              14
+            ],
+            "top_scores": [
+              0.9976,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "query_id": "Q060",
+            "gold_clause": 36,
+            "gold_rank": 1,
+            "top_clauses": [
+              36,
+              9,
+              14
+            ],
+            "top_scores": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "permutation_importance": [
+    {
+      "feature": "TFIDF char2 cosine",
+      "mean_f1_decrease": 0.1556,
+      "std_f1_decrease": 0.0437
+    },
+    {
+      "feature": "TFIDF char3 cosine",
+      "mean_f1_decrease": 0.0698,
+      "std_f1_decrease": 0.0274
+    },
+    {
+      "feature": "Length ratio",
+      "mean_f1_decrease": 0.004,
+      "std_f1_decrease": 0.012
+    },
+    {
+      "feature": "Bigram coverage",
+      "mean_f1_decrease": 0.0,
+      "std_f1_decrease": 0.0
+    },
+    {
+      "feature": "TFIDF char4 cosine",
+      "mean_f1_decrease": 0.0,
+      "std_f1_decrease": 0.0
+    },
+    {
+      "feature": "TFIDF char5 cosine",
+      "mean_f1_decrease": 0.0,
+      "std_f1_decrease": 0.0
+    },
+    {
+      "feature": "Trigram Jaccard",
+      "mean_f1_decrease": 0.0,
+      "std_f1_decrease": 0.0
+    },
+    {
+      "feature": "Trigram coverage",
+      "mean_f1_decrease": 0.0,
+      "std_f1_decrease": 0.0
+    },
+    {
+      "feature": "Trigram freq overlap",
+      "mean_f1_decrease": 0.0,
+      "std_f1_decrease": 0.0
+    }
+  ],
+  "fairness_slices": {
+    "physical_infrastructure": {
+      "n": 8,
+      "recall_at_1": 1.0
+    },
+    "community_services": {
+      "n": 4,
+      "recall_at_1": 1.0
+    },
+    "abs_diff": 0.0
+  },
+  "examples": [
+    {
+      "query": "บ้านแฝดต้องมีเนื้อที่ดินแปลงย่อยเท่าไร",
+      "expected_clause": 9,
+      "predicted_clause": 9,
+      "rank": 1,
+      "score": 0.8889,
+      "pages": [
+        5
+      ],
+      "ablation": [
+        {
+          "feature": "TFIDF char3 cosine",
+          "value": 0.3233,
+          "score_delta": 0.3611
+        },
+        {
+          "feature": "TFIDF char2 cosine",
+          "value": 0.3524,
+          "score_delta": 0.3307
+        },
+        {
+          "feature": "Trigram freq overlap",
+          "value": 0.7778,
+          "score_delta": 0.229
+        }
+      ]
+    },
+    {
+      "query": "ระบบท่อและรางระบายน้ำในโครงการ",
+      "expected_clause": 14,
+      "predicted_clause": 14,
+      "rank": 1,
+      "score": 0.8767,
+      "pages": [
+        6,
+        7,
+        8,
+        9
+      ],
+      "ablation": [
+        {
+          "feature": "TFIDF char3 cosine",
+          "value": 0.2736,
+          "score_delta": 0.3484
+        },
+        {
+          "feature": "TFIDF char2 cosine",
+          "value": 0.2854,
+          "score_delta": 0.3224
+        },
+        {
+          "feature": "Trigram freq overlap",
+          "value": 0.9286,
+          "score_delta": 0.3067
+        }
+      ]
+    },
+    {
+      "query": "สวนและสนามเด็กเล่นต้องกันพื้นที่จากยอดจัดจำหน่ายเท่าไร",
+      "expected_clause": 34,
+      "predicted_clause": 34,
+      "rank": 1,
+      "score": 0.938,
+      "pages": [
+        14
+      ],
+      "ablation": [
+        {
+          "feature": "TFIDF char2 cosine",
+          "value": 0.4611,
+          "score_delta": 0.4484
+        },
+        {
+          "feature": "TFIDF char3 cosine",
+          "value": 0.4475,
+          "score_delta": 0.406
+        },
+        {
+          "feature": "TFIDF char4 cosine",
+          "value": 0.4217,
+          "score_delta": 0.2884
+        }
+      ]
+    }
+  ]
+}

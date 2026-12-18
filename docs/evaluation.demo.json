@@ -1,0 +1,26 @@
+{
+  "synthetic": true,
+  "model_mode": "retrieval_rule_demo (no LLM invoked)",
+  "cases": 100,
+  "scenario_templates": 10,
+  "use_assessments": 300,
+  "agreement": 1.0,
+  "false_acceptance_count": 0,
+  "decisive_count": 240,
+  "decisive_evidence_coverage": 1.0,
+  "median_latency_ms": 0.261,
+  "p95_latency_ms": 0.699,
+  "status_distribution": {
+    "eligible": 120,
+    "conditional": 40,
+    "needs_info": 60,
+    "prohibited": 80
+  },
+  "confusion_matrix": {
+    "eligible -> eligible": 120,
+    "conditional -> conditional": 40,
+    "needs_info -> needs_info": 60,
+    "prohibited -> prohibited": 80
+  },
+  "limitation": "Synthetic scenario regression only; repeated templates, no BAM ground truth; no LLM/GIS/network latency included."
+}

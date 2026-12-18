@@ -1,0 +1,28 @@
+PT_PROVINCE_2558 50 PDF pages; 50 retrievable pages; 16 indexed clauses; indexable
+PT_LAMLUKKA_2555 57 PDF pages; 54 retrievable pages; 18 indexed clauses; indexable
+PT_NONGSUEA_2550 55 PDF pages; 52 retrievable pages; 17 indexed clauses; indexable
+MISSING PT_TKL_2552 https://odl.parliament.go.th/handle/20.500.13072/135137
+PT_TKL_AMEND_2565 5 PDF pages; 5 retrievable pages; 0 indexed clauses; indexable
+PT_TKL_AMEND_2568 4 PDF pages; 4 retrievable pages; 0 indexed clauses; ocr_unverified
+MISSING PT_CITY_2546 https://data.go.th/dataset/dpt_01_01
+PT_SUBDIVISION_2552 16 PDF pages; 16 retrievable pages; 41 indexed clauses; indexable
+NATIONAL_SUBDIVISION_2543 23 PDF pages; 23 retrievable pages; 0 indexed clauses; indexable
+NATIONAL_SUBDIVISION_AMEND_2568 6 PDF pages; 6 retrievable pages; 0 indexed clauses; ocr_unverified
+NATIONAL_SUBDIVISION_AMEND_SUMMARY_2568 2 PDF pages; 0 retrievable pages; 0 indexed clauses; reference_only
+NATIONAL_BUILDING_2522 28 PDF pages; 28 retrievable pages; 0 indexed clauses; indexable
+NATIONAL_BUILDING_MR55 16 PDF pages; 16 retrievable pages; 0 indexed clauses; indexable
+NATIONAL_BUILDING_MR55_CONSOLIDATED 10 PDF pages; 10 retrievable pages; 0 indexed clauses; indexable
+NATIONAL_PLANNING_2562 44 PDF pages; 44 retrievable pages; 0 indexed clauses; indexable
+NATIONAL_SUBDIVISION_CONSOLIDATED_2560 14 PDF pages; 14 retrievable pages; 0 indexed clauses; indexable
+NATIONAL_EIA_2566 33 PDF pages; 33 retrievable pages; 0 indexed clauses; ocr_unverified
+{
+  "documents": 17,
+  "pdfs_downloaded": 15,
+  "indexable": 11,
+  "ocr_required": 3,
+  "missing_pdf": [
+    "ผังเมืองรวมเมืองท่าโขลง - คลองหลวง - รังสิต พ.ศ. 2552",
+    "ผังเมืองรวมเมืองปทุมธานี พ.ศ. 2546"
+  ],
+  "current_law_verified": false
+}

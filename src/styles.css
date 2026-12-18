@@ -1,0 +1,96 @@
+/* Custom styles to enhance Tailwind and map elements */
+        body { font-family: 'Inter', sans-serif; overflow: hidden; }
+        #map { height: 100vh; width: 100vw; z-index: 10; }
+        
+        /* Floating control panel styling */
+        .controls-panel {
+            z-index: 1000;
+            max-height: 90vh;
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+        
+        /* Adjusting Leaflet controls to not overlap with UI */
+        .leaflet-top.leaflet-left { top: 20px; left: 20px; }
+        .leaflet-draw-toolbar a { background-color: #fff; color: #333; }
+        
+        /* Custom map node icon */
+        .custom-vertex-icon {
+            background-color: #fff;
+            border: 2px solid #eab308; /* yellow-500 */
+            border-radius: 50%;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+        
+        /* Fix for Leaflet wrapper clipping label backgrounds */
+        .custom-edge-label-wrapper {
+            overflow: visible !important;
+            width: 0 !important;
+            height: 0 !important;
+        }
+
+        /* Custom white edge labels */
+        .edge-label-container {
+            background: rgba(255, 255, 255, 0.95);
+            color: #1f2937;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            border: 2px solid #e5e7eb;
+            white-space: nowrap;
+            width: max-content; /* Ensure background fully covers width */
+            transform: translate(-50%, -50%);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .edge-label-container:hover {
+            border-color: #3b82f6;
+            color: #1d4ed8;
+            transform: translate(-50%, -50%) scale(1.05);
+            background: #ffffff;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+        .edge-label-container.selected-road-frontage {
+            background: #eff6ff;
+            border: 2px solid #3b82f6;
+            color: #1d4ed8;
+            z-index: 100;
+            transform: translate(-50%, -50%) scale(1.05);
+        }
+        .edge-label-icon {
+            color: #9ca3af;
+            font-size: 12px;
+        }
+        .edge-label-container:hover .edge-label-icon,
+        .edge-label-container.selected-road-frontage .edge-label-icon {
+            color: #3b82f6;
+        }
+
+        /* Custom message box overlay (Replaces standard alerts) */
+        #message-box {
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-20px);
+        }
+        #message-box.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+        body.three-mode #map { opacity: 0; }
+        body.three-mode .controls-panel { max-height: 92px; overflow: hidden; }
+        body.three-mode #panel-body { display: none !important; }
+        #three-overlay canvas { cursor: grab; }
+        #three-overlay canvas:active { cursor: grabbing; }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.84);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            backdrop-filter: blur(10px);
+        }

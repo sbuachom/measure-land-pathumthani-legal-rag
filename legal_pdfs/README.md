@@ -1,0 +1,4 @@
+# Pathum Thani legal source corpus (partial)
+Use manifest.json as the authoritative index for this package. Each included PDF is an original downloaded file, not generated legal content. The PDFs refer to laws of different dates and scopes. Inclusion does not mean currently in force or applicable to every parcel. Source URLs and SHA-256 hashes are stored per file. Page numbers in RAG refer to PDF file pages. OCR sidecar text is machine-generated, unreviewed; confirm the image of the source before relying on it.
+
+Missing primary documents: TKL 2552 and city Pathum Thani 2546; see manifest for source catalogues and outstanding checks. Some source sites denied PDF downloads. Ask the provincial DPT Office to verify current plans and all amendments. EIA and national/local building control rules require additional version and parcel-level review. Do not treat this as a complete repository of every legal requirement for Pathum Thani.
