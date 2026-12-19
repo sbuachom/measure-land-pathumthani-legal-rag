@@ -739,7 +739,7 @@
             latestPlanningResult = result;
 
             if (source) source.innerText = isBma ? 'Bangkok City Plan GIS — ผังสี' : 'DPT';
-            if (exportButton) exportButton.classList.toggle('hidden', !isDpt);
+            if (exportButton) exportButton.classList.toggle('hidden', !(isDpt && result.found && result.dpt?.zone_color && result.dpt?.zone_code && !result.dpt?.routing?.legend_conflict));
             content.classList.remove('hidden');
             if (collapseIcon) {
                 collapseIcon.classList.remove('fa-chevron-up');
@@ -783,6 +783,7 @@
                 const dpt = result.dpt || {};
                 const route = dpt.routing || {};
                 const complete = Boolean(result.found && dpt.zone_color && dpt.zone_code && !route.legend_conflict);
+                const queryPoint = result.request_coordinate;
                 content.innerHTML = `
                     <div class="space-y-3">
                         <div class="rounded-2xl border border-blue-200 bg-blue-50 p-4">
@@ -792,12 +793,16 @@
                             <div class="text-xl font-extrabold text-slate-800">${escapeHtml(dpt.zone_code || 'ไม่พบข้อมูล')}</div>
                             <p class="text-xs text-slate-600 mt-2">${route.plan_name ? escapeHtml(route.plan_name) : 'ยังไม่พบชื่อผังเมือง'}</p>
                             <p class="text-xs text-slate-600 mt-2">${route.color_source?.includes('PDF')?'สีอ้างอิงจากบัญชีสี PDF ของผังที่ตรงกัน (ยังต้องยืนยันฉบับปัจจุบัน)':'ข้อมูลพิกัดจุดเดียว'}</p>
+                            ${queryPoint ? '<p class="text-xs text-slate-600">พิกัดที่ส่งตรวจ: '+escapeHtml(queryPoint.lat)+', '+escapeHtml(queryPoint.lng)+' · ไม่ใช่ผลทั้งแปลง</p>' : ''}
                             ${route.color_evidence_pdf ? '<a class="text-xs underline text-blue-800" href="'+(route.color_evidence_pdf==='/api/v1/legal/pdf/PT_TKL_AMEND_2568#page=1'?'/api/v1/legal/pdf/PT_TKL_AMEND_2568#page=1':'/api/v1/legal/pdf/PT_TKL_AMEND_2565#page=3')+'" target="_blank" rel="noopener noreferrer">เปิดแผนที่และบัญชีสี PDF</a>' : ''}
                             ${!complete ? '<p class="text-sm text-amber-800 mt-2">'+escapeHtml(result.message || 'ข้อมูลสีหรือหมายเลขไม่ครบ ต้องตรวจสอบ DPT อีกครั้ง')+'</p><a class="text-xs underline text-blue-800" href="https://landuseplan.dpt.go.th/map/" target="_blank" rel="noopener noreferrer">ตรวจสอบเว็บไซต์ DPT</a><p class="text-xs mt-1">หากตรวจสีด้วยตนเองแล้ว ให้เปิด Legal RAG และเลือกแท็บ กรอกผังเอง</p>' : ''}
                         </div>
                         <button class="w-full bg-blue-900 text-white p-3 rounded-lg font-bold" id="planning-legal-rag-btn" ${complete?'':'disabled style="opacity:0.5;cursor:not-allowed"'}>${complete?'ตรวจ PDF กฎหมาย':'รอข้อมูลสีและหมายเลขครบ'}</button>
+                        ${complete?'':'<button class="w-full border border-blue-300 rounded-lg p-3 font-semibold" id="planning-preliminary-report-btn">ดูรายงานข้อมูลแปลงเบื้องต้น (ยังไม่ได้ยืนยันผัง)</button><button class="w-full border border-slate-300 rounded-lg p-3 font-semibold" id="planning-manual-rag-btn">กรอกสีและหมายเลขจาก DPT เอง</button>'}
                     </div>`;
                 document.getElementById('planning-legal-rag-btn')?.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('land-measure-legal-ready')));
+                document.getElementById('planning-preliminary-report-btn')?.addEventListener('click',()=>{panel.classList.add('hidden');window.dispatchEvent(new CustomEvent('land-measure-legal-ready'));});
+                document.getElementById('planning-manual-rag-btn')?.addEventListener('click',()=>{panel.classList.add('hidden');window.dispatchEvent(new CustomEvent('land-measure-legal-manual'));});
             } else {
                 content.innerHTML = `<p class="text-xs text-gray-600">${escapeHtml(result.message || 'ไม่พบข้อมูลผลลัพธ์')}</p>`;
             }
@@ -826,11 +831,13 @@
                     </div>
                     <a class="block text-sm font-semibold text-blue-800 underline" href="https://landuseplan.dpt.go.th/map/" target="_blank" rel="noopener noreferrer">เปิดแผนที่ DPT เพื่อตรวจสีและหมายเลขจริง</a>
                     <button type="button" id="planning-manual-rag-btn" class="w-full rounded-lg bg-blue-900 p-3 font-bold text-white">กรอกผังเอง → Legal RAG</button>
+                    <button type="button" id="planning-preliminary-report-btn" class="w-full rounded-lg border border-blue-300 p-3 font-semibold">ดูรายงานข้อมูลแปลงเบื้องต้น (ยังไม่ได้ยืนยันผัง)</button>
                 </div>`;
             document.getElementById('planning-manual-rag-btn')?.addEventListener('click', () => {
                 panel.classList.add('hidden');
                 window.dispatchEvent(new CustomEvent('land-measure-legal-manual'));
             });
+            document.getElementById('planning-preliminary-report-btn')?.addEventListener('click',()=>{panel.classList.add('hidden');window.dispatchEvent(new CustomEvent('land-measure-legal-ready'));});
             panel.classList.remove('hidden');
         }
 

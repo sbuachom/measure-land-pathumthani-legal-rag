@@ -102,3 +102,10 @@ test('inline stop or close cancels fetch without old result modal',async()=>{
  assert.equal(m.ctx.latestDptJobId,null);
  assert.deepEqual(m.events,[]);
 });
+
+test('main map action invokes DPT directly, without a zoning GIS status request',()=>{
+ const app=read('src/App.jsx');
+ assert.match(app,/const openDpt=\(\)=>\{setLegalOpen\(false\);window\.openDptCoordinateSearch\?\.\(\)\}/);
+ assert.match(app,/onClick=\{openDpt\}/);
+ assert.doesNotMatch(app,/onClick=\{openGis\}|<GisPanel/);
+});

@@ -45,3 +45,17 @@ class DptBrowserTests(unittest.TestCase):
         bma.assert_not_called()
         self.assertFalse(result["found"])
         self.assertEqual(result["provider"],"dpt")
+
+    @patch("selenium_dpt_server.run_case_3_bma")
+    @patch("selenium_dpt_server.update_job")
+    @patch("selenium_dpt_server.run_case_1_dpt")
+    @patch("selenium_dpt_server.create_dpt_browser")
+    def test_webgl_failure_reports_unavailable_identity(self,browser,run,update,bma):
+        run.side_effect=dpt.DptRenderingUnavailable("WebGL2 unavailable")
+        dpt.process_landuse_check("webgl-failed",13.972946,100.616011)
+        bma.assert_not_called()
+        result=update.call_args.kwargs["result"]
+        self.assertEqual(result["case"],"CASE_1_DPT_WEBGL2_UNAVAILABLE")
+        self.assertFalse(result["found"])
+        self.assertIsNone(result["dpt"]["zone_color"])
+        self.assertIsNone(result["dpt"]["zone_code"])

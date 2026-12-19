@@ -50,6 +50,10 @@ class DptNoResult(Exception):
     pass
 
 
+class DptRenderingUnavailable(Exception):
+    pass
+
+
 def update_job(job_id, percent, message, result=None, error=None):
     done = percent >= 100 or error is not None
     JOBS[job_id] = {
@@ -848,6 +852,12 @@ def extract_dpt_page_summary(driver, wait_seconds=10):
 
 def run_case_1_dpt(driver, wait, lat, lng, job_id):
     update_job(job_id, 10, "Case 1/3: กำลังเปิดเว็บ DPT...")
+    # Detect a rendering failure before trying to click the map's search menu.
+    # A successful WebGL test is not evidence of a DPT zoning result.
+    driver.get("data:text/html,<title>DPT WebGL2 check</title>")
+    WebDriverWait(driver, 8).until(lambda current: current.title == "DPT WebGL2 check")
+    if not driver.execute_script('return Boolean(document.createElement("canvas").getContext("webgl2"))'):
+        raise DptRenderingUnavailable("WebGL2 unavailable")
     driver.get(DPT_URL)
     update_job(job_id, 20, "Case 1/3: กำลังเปิดเมนูค้นหาใน DPT...")
     click_element(driver, wait, By.XPATH, "//div[contains(@class,'list-box')][.//svg-icon]")
@@ -1395,6 +1405,10 @@ def process_landuse_check(job_id, lat, lng):
             print("Case 3 Bangkok detected:", str(bangkok_error))
             result = run_case_3_bma(driver, wait, lat, lng, job_id)
             update_job(job_id, 100, "ตรวจสอบสำเร็จ: ใช้ Case 3 เว็บผังเมือง กทม.", result=result)
+
+        except DptRenderingUnavailable:
+            result = empty_dpt_result("CASE_1_DPT_WEBGL2_UNAVAILABLE", "เบราว์เซอร์ยังไม่รองรับ WebGL2 ที่แผนที่ DPT ต้องใช้ กรุณาตรวจการตั้งค่าเบราว์เซอร์ของระบบ")
+            update_job(job_id, 100, result["message"], result=result)
 
         except DptNoResult as no_result_error:
             print("Case 2 DPT no result:", str(no_result_error))
