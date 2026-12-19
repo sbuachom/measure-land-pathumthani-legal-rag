@@ -74,3 +74,31 @@ test('stop waiting closes progress and enables manual entry',async()=>{
  assert.match(m.element('planning-result-content').innerHTML,/หยุดรอผล DPT แล้ว/);
  assert.equal(m.element('dpt-check-btn').disabled,false);
 });
+test('inline GIS lookup returns both DPT values without closing GIS or opening RAG',async()=>{
+ const r={success:true,provider:'dpt',found:true,dpt:{zone_color:'สีแดง',zone_code:'3.9',routing:{}}};
+ const m=mock(async url=>url==='/open-dpt'?response({success:true,job_id:'inline-job'}):response({status:'done',result:r}));
+ const result=await m.ctx.openDptCoordinateSearch({inline:true});
+ assert.equal(result.result.dpt.zone_code,'3.9');
+ assert.equal(result.result.dpt.zone_color,'สีแดง');
+ assert.equal(result.jobId,'inline-job');
+ assert.equal(m.ctx.latestDptJobId,'inline-job');
+ assert.equal(m.rendered(),null);
+ assert.deepEqual(m.events,[]);
+});
+test('inline incomplete DPT identity keeps missing color and disables RAG job',async()=>{
+ const r={success:true,provider:'dpt',found:false,dpt:{zone_color:null,zone_code:'3.9',routing:{}}};
+ const m=mock(async url=>url==='/open-dpt'?response({success:true,job_id:'partial'}):response({status:'done',result:r}));
+ const result=await m.ctx.openDptCoordinateSearch({inline:true});
+ assert.equal(result.result.dpt.zone_color,null);
+ assert.equal(result.jobId,null);
+ assert.equal(m.ctx.latestDptJobId,null);
+});
+test('inline stop or close cancels fetch without old result modal',async()=>{
+ const m=mock(async (_,opts)=>pending(opts.signal));const ac=new AbortController();
+ const job=m.ctx.openDptCoordinateSearch({inline:true,signal:ac.signal});
+ ac.abort();
+ await assert.rejects(job,/หยุดรอ/);
+ assert.equal(m.rendered(),null);
+ assert.equal(m.ctx.latestDptJobId,null);
+ assert.deepEqual(m.events,[]);
+});

@@ -843,7 +843,7 @@
             return 'ยังรับผลจาก DPT ไม่ได้ กรุณาลองใหม่หรือตรวจผังจากเว็บไซต์ DPT แล้วกรอกข้อมูลเอง';
         }
 
-        async function pollPlanningJob(jobId, signal) {
+        async function pollPlanningJob(jobId, signal, onProgress = setPlanningProgress) {
             while (!signal.aborted) {
                 const response = await fetch(`/job-status/${encodeURIComponent(jobId)}`, {signal});
                 if (!response.ok) throw new Error('DPT status request failed');
@@ -855,7 +855,7 @@
                     if (!status.result && !status.data) throw new Error('DPT result missing');
                     return status.result || status.data;
                 }
-                setPlanningProgress(Math.min(99, status.progress ?? status.percent ?? 0), status.message || 'กำลังประมวลผล...');
+                onProgress(Math.min(99, status.progress ?? status.percent ?? 0), status.message || 'กำลังประมวลผล...');
                 await new Promise(resolve => {
                     const finish = () => {clearTimeout(delay);signal.removeEventListener('abort',finish);resolve();};
                     const delay = setTimeout(finish,750);
@@ -871,22 +871,26 @@
             activeDptWait.controller.abort();
         }
 
-        async function openDptCoordinateSearch() {
-            if (activeDptWait) return;
+        async function openDptCoordinateSearch({inline = false, signal: externalSignal, onProgress = () => {}} = {}) {
+            if (activeDptWait) {if (inline) throw new Error("กำลังตรวจ DPT อยู่ กรุณารอสักครู่"); return;}
             const coord = getCenterCoordinateValues();
-            if (!coord) return;
+            if (!coord) {if (inline) throw new Error("ไม่พบพิกัดแปลง"); return;}
             const revision = legalParcelRevision;
             const geometry = getLegalGeometry();
             const wait = {controller: new AbortController(), timedOut: false, stopped: false};
             const signal = wait.controller.signal;
+            const stopInline = () => {wait.stopped = true; wait.controller.abort();};
+            if (externalSignal?.aborted) stopInline();
+            else externalSignal?.addEventListener('abort', stopInline, {once:true});
             activeDptWait = wait;
             const button = document.getElementById('dpt-check-btn');
             if (button) button.disabled = true;
             const timer = setTimeout(() => {wait.timedOut = true; wait.controller.abort();}, DPT_WAIT_LIMIT_MS);
             try {
                 resetPlanningResult();
-                window.dispatchEvent(new CustomEvent('land-measure-parcel-changed'));
-                setPlanningProgress(5, 'กำลังส่งพิกัดไปตรวจสอบ DPT...');
+                if (!inline) window.dispatchEvent(new CustomEvent('land-measure-parcel-changed'));
+                const progress = inline ? onProgress : setPlanningProgress;
+                progress(5, 'กำลังส่งพิกัดไปตรวจสอบ DPT...');
                 const response = await fetch('/open-dpt', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
@@ -895,23 +899,26 @@
                 });
                 const started = await response.json();
                 if (!response.ok || !started.success) throw new Error(started.error || started.message || 'DPT request failed');
-                const result = started.job_id ? await pollPlanningJob(started.job_id, signal) : started;
+                const result = started.job_id ? await pollPlanningJob(started.job_id, signal, progress) : started;
                 if (revision !== legalParcelRevision) return;
                 if (signal.aborted) throw new Error('DPT wait stopped');
                 if (!result || result.success === false) throw new Error('DPT result failed');
                 latestDptJobId = result.provider === 'dpt' && result.found && result.dpt?.zone_code && result.dpt?.zone_color && !result.dpt?.routing?.legend_conflict ? (started.job_id || null) : null;
-                window.dispatchEvent(new CustomEvent('land-measure-parcel-changed'));
                 result.request_coordinate = {lat: coord.lat, lng: coord.lng};
+                if (inline) return {result, jobId:latestDptJobId};
+                window.dispatchEvent(new CustomEvent('land-measure-parcel-changed'));
                 renderPlanningResult(result);
                 if (latestDptJobId) window.dispatchEvent(new CustomEvent('land-measure-legal-ready'));
                 showMessage(String(result.provider || result.source || '').toLowerCase() === 'bma' ? 'แสดงข้อมูลผังเมือง กทม. แล้ว' : latestDptJobId ? 'ตรวจสอบสีและหมายเลขแล้ว → Legal RAG' : 'ยังยืนยันสีและหมายเลขผังไม่ได้');
             } catch (error) {
                 if (revision !== legalParcelRevision) return;
                 console.warn('DPT request did not complete:', error);
+                if (inline) throw new Error(dptSafeErrorMessage(error, wait));
                 renderPlanningFailure(dptSafeErrorMessage(error, wait));
                 showMessage('ยังยืนยันผล DPT ไม่ได้ · ใช้กรอกผังเองได้');
             } finally {
                 clearTimeout(timer);
+                externalSignal?.removeEventListener('abort', stopInline);
                 hidePlanningProgress(0);
                 activeDptWait = null;
                 if (button) button.disabled = false;

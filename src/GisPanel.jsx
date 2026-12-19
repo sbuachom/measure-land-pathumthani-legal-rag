@@ -1,6 +1,9 @@
 import React,{useEffect,useRef,useState} from 'react';
 import './legalRag.css';
 const COLORS={'สีชมพู':'#eb83ac','สีม่วง':'#8656b6','สีม่วงอ่อน':'#c7a7de','สีแดง':'#e14a45','สีส้ม':'#ef984e','สีเหลือง':'#e2c331','สีเขียว':'#66a960','สีเขียวอ่อน':'#a2c67e','สีเขียวมะกอก':'#83945b','สีเขียวมีกรอบ':'#40815b','สีน้ำเงิน':'#4574bc','สีเทา':'#a1a1aa','สีเทาอ่อน':'#d1d5db','สีขาว':'#f2f2f2'};
+function ZoneIdentity({color,code}){
+ return <div className="gis-identity"><div><small>สีผังเมือง</small><b>{COLORS[color]&&<span className="gis-swatch" style={{background:COLORS[color]}}/>}{color||'ยังไม่พบข้อมูล'}</b></div><div><small>หมายเลขบริเวณ</small><b>{code||'ยังไม่พบข้อมูล'}</b></div></div>
+}
 const NUM=n=>typeof n==='number'?n.toLocaleString('en-US',{maximumFractionDigits:2}):'—';
 const STATE={single_zone:'อยู่ในผังเดียว',multiple_zones:'คาบเกี่ยวหลายโซน',partial:'ข้อมูลครอบคลุมไม่ครบ',conflict:'พบโซนซ้อนทับกัน',no_match:'ไม่พบขอบเขตผังในชุดข้อมูล'};
 const context=()=>window.getLandMeasureLegalContext?.()||{geometry:null,revision:0};
@@ -34,9 +37,9 @@ export function GisOverlayReport({overlay}){
  </section>
 }
 export default function GisPanel({onClose,onLegal,onManual}){
- const [mode,setMode]=useState('actual'),[demoCase,setDemoCase]=useState('multi'),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[status,setStatus]=useState(null),[file,setFile]=useState(null),[ctx,setCtx]=useState(context);
+ const [mode,setMode]=useState('actual'),[demoCase,setDemoCase]=useState('multi'),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[status,setStatus]=useState(null),[file,setFile]=useState(null),[ctx,setCtx]=useState(context),[point,setPoint]=useState(null),[progress,setProgress]=useState('');
  const epoch=useRef(0),controller=useRef(null);
- const clear=()=>{controller.current?.abort();epoch.current++;setBusy(false);setResult(null);setError('');};
+ const clear=()=>{controller.current?.abort();epoch.current++;setBusy(false);setResult(null);setError('');setPoint(null);setProgress('');};
  useEffect(()=>{let active=true;api('status').then(v=>{if(active)setStatus(v)}).catch(()=>{if(active)setStatus({status:'not_ready',message:'เชื่อมต่อ GIS API ไม่ได้'})});
   const change=()=>{clear();setCtx(context())};
   window.addEventListener('land-measure-parcel-changed',change);
@@ -45,25 +48,55 @@ export default function GisPanel({onClose,onLegal,onManual}){
  const switchMode=m=>{clear();setMode(m);setCtx(context())};
  async function run(){
   clear();const v=++epoch.current;setBusy(true);const ac=new AbortController();controller.current=ac;
-  const timeout=setTimeout(()=>ac.abort(),20000);
+  let timeout;
+  const pointLookup=async()=>{
+    if(!window.openDptCoordinateSearch)throw Error('ระบบแผนที่ยังไม่พร้อม กรุณาลองใหม่');
+    setProgress('กำลังตรวจพิกัดกับ DPT…');
+    const response=await window.openDptCoordinateSearch({inline:true,signal:ac.signal,onProgress:(_,message)=>{if(v===epoch.current)setProgress(message)}});
+    if(v===epoch.current) {
+      if(!response)throw Error('ข้อมูลแปลงเปลี่ยน กรุณาตรวจอีกครั้ง');
+      setPoint(response);
+    }
+  };
   try{
     const snapshot=context();let body={mode};
     if(mode==='demo')body.demo_case=demoCase;
     else{if(!snapshot.geometry)throw Error('กรุณาวาดหรือเลือกขอบเขตที่ดินก่อน');body.geometry=snapshot.geometry;}
+    if(mode==='actual'&&status?.status!=='ready'){await pointLookup();return;}
     if(mode==='import'){if(!file)throw Error('กรุณาเลือกไฟล์ GeoJSON');if(file.size>10*1024*1024)throw Error('ไฟล์เกิน 10 MB กรุณาตัดเฉพาะพื้นที่ศึกษา');body.dataset=JSON.parse(await file.text());body.source_label=file.name.slice(0,200);}
+    timeout=setTimeout(()=>ac.abort(),20000);
     const data=await api('lookup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
     if(v===epoch.current)setResult(data)
   }catch(e){if(v===epoch.current)setError(e.name==='AbortError'?'หยุดรอ GIS หลังครบ 20 วินาที':e.message)}
-  finally{clearTimeout(timeout);if(v===epoch.current)setBusy(false)}
+  finally{clearTimeout(timeout);if(v===epoch.current){setBusy(false);setProgress('')}}
  }
- return <aside className="legal-panel" role="dialog" aria-label="GIS Zoning"><header className="legal-header"><div><small>MEASURE LAND · PATHUM THANI</small><h2>ตรวจผังเมือง GIS</h2><p>ตรวจทับซ้อนด้วย Polygon · ไม่ต้องใช้ Chrome</p></div><button aria-label="ปิด GIS" onClick={onClose}>×</button></header><div className="legal-body">
+ const dpt=point?.result?.provider==='dpt'?point.result.dpt:null;
+ const conflict=dpt?.routing?.legend_conflict;
+ const readyPoint=Boolean(point?.jobId && dpt?.zone_color && dpt?.zone_code && !conflict);
+ const displayZones=result?.zones||[];
+ return <aside className="legal-panel" role="dialog" aria-label="GIS Zoning"><header className="legal-header"><div><small>MEASURE LAND · PATHUM THANI</small><h2>ตรวจสอบสีและหมายเลขผังเมือง</h2><p>ตรวจ GIS ทั้งแปลง หรือพิกัดจุดเดียวผ่าน DPT</p></div><button aria-label="ปิด GIS" onClick={onClose}>×</button></header><div className="legal-body">
  <div className="legal-tabs">{[['actual','ข้อมูลอ้างอิง'],['import','นำเข้า GeoJSON'],['demo','สาธิต GIS']].map(([m,label])=><button key={m} className={mode===m?'active':''} onClick={()=>switchMode(m)}>{label}</button>)}</div>
- {mode==='actual'?<><p className="legal-warning">{status?.status==='ready'?'ชุดข้อมูลอ้างอิงพร้อม · '+NUM(status.feature_count)+' ขอบเขต':status?.message||'กำลังตรวจสถานะชุดข้อมูลอ้างอิง…'}</p>{status?.status!=='ready'&&<p className="legal-small">ยังไม่มีชั้นข้อมูลผังสีจริง กรณีมีไฟล์ GIS ให้ใช้แท็บนำเข้า หรือสาธิตด้วยข้อมูลสมมติได้ ขอบเขตโฉนดที่แสดงบนแผนที่ไม่ใช่ผังสี</p>}</>:mode==='import'?<><p className="legal-warning">นำเข้าเฉพาะชั้นผังเมือง GeoJSON WGS84 ที่มี plan_name, zone_code, zone_color (ไม่ใช่ไฟล์ขอบเขตโฉนด) · ไม่เก็บเป็นข้อมูลอ้างอิงจริง</p><label>ไฟล์ GeoJSON <input type="file" accept=".geojson,.json,application/geo+json" onChange={e=>{clear();setFile(e.target.files[0]||null)}}/></label><a className="legal-small" href="/api/v1/legal/gis/sample">ดาวน์โหลดตัวอย่างโครงสร้างไฟล์ (สมมติ)</a></>:<><p className="legal-warning">ใช้รูปแปลงและโซนสมมติ แยกจากแปลงจริงบนแผนที่</p><label>กรณีทดสอบ<select value={demoCase} onChange={e=>{clear();setDemoCase(e.target.value)}}>{Object.entries(DEMOS).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select></label></>}
+ {mode==='actual'?<><p className="legal-warning">{status?.status==='ready'?'ตรวจทั้งหมดด้วยชุดข้อมูล GIS อ้างอิง · '+NUM(status.feature_count)+' ขอบเขต':status?'ยังไม่มีชั้นผังย่อยจริงในระบบ · จะตรวจพิกัดจุดเดียวผ่าน DPT':'กำลังตรวจสถานะข้อมูล…'}</p></>:mode==='import'?<><p className="legal-warning">นำเข้าเฉพาะชั้นผังเมือง GeoJSON WGS84 ที่มี plan_name, zone_code, zone_color (ไม่ใช่ไฟล์ขอบเขตโฉนด) · ไม่เก็บเป็นข้อมูลอ้างอิงจริง</p><label>ไฟล์ GeoJSON <input type="file" accept=".geojson,.json,application/geo+json" onChange={e=>{clear();setFile(e.target.files[0]||null)}}/></label><a className="legal-small" href="/api/v1/legal/gis/sample">ดาวน์โหลดตัวอย่างโครงสร้างไฟล์ (สมมติ)</a></>:<><p className="legal-warning">ใช้รูปแปลงและโซนสมมติ แยกจากแปลงจริงบนแผนที่</p><label>กรณีทดสอบ<select value={demoCase} onChange={e=>{clear();setDemoCase(e.target.value)}}>{Object.entries(DEMOS).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select></label></>}
  {mode!=='demo'&&<p className="legal-small">{ctx.geometry?'รับ Polygon แล้ว · '+(ctx.geometry.coordinates[0].length-1)+' จุดมุม':'ยังไม่มี Polygon — วาดหรือเลือกขอบเขตบนแผนที่'}</p>}
- <button className="legal-run" onClick={run} disabled={busy||(mode!=='demo'&&!ctx.geometry)||(mode==='import'&&!file)}>{busy?'กำลังคำนวณการทับซ้อน…':'ตรวจขอบเขต GIS'}</button>
+ <button className="legal-run" onClick={run} disabled={busy||(mode==='actual'&&!status)||(mode!=='demo'&&!ctx.geometry)||(mode==='import'&&!file)}>{busy?(progress||'กำลังตรวจขอบเขต GIS…'):'ตรวจสีและหมายเลขผังเมือง'}</button>
  {error&&<p className="legal-error" role="alert">{error}</p>}
- <GisOverlayReport overlay={result}/>
+ {mode==='actual'&&!result&&!point&&<ZoneIdentity/>}
+ {point&&<section aria-live="polite">
+   <ZoneIdentity color={conflict?null:dpt?.zone_color} code={conflict?null:dpt?.zone_code}/>
+   <p className="legal-small">แหล่งข้อมูล: <a href="https://landuseplan.dpt.go.th/map/" target="_blank" rel="noreferrer">DPT Landuse Plan</a> · พิกัด {point.result.request_coordinate?.lat}, {point.result.request_coordinate?.lng} · ไม่ยืนยันทั้งแปลง</p>
+   {dpt?.routing?.plan_name&&<p className="legal-small">{dpt.routing.plan_name}</p>}
+   {dpt?.routing?.color_source?.includes('PDF')&&<p className="legal-small">สีอ้างอิงจากบัญชีสี PDF ของผังที่ตรงกัน · โปรดตรวจฉบับปัจจุบัน</p>}
+   {!readyPoint&&<p className="legal-warning">{point.result.message||'ยังยืนยันสีและหมายเลขไม่ได้'}</p>}
+   {readyPoint&&<button className="legal-run" onClick={()=>onLegal({mode:'actual'})}>ตรวจ PDF กฎหมาย → Legal RAG</button>}
+ </section>}
+ {result&&<section aria-live="polite">
+  {displayZones.length?displayZones.map((z,i)=><ZoneIdentity key={i} color={z.zone_color} code={z.zone_code}/>):<ZoneIdentity/>}
+  <p className="legal-small">{STATE[result.status]||result.status} · {result.synthetic?'ข้อมูลสมมติ':result.unverified_import?'ข้อมูลนำเข้าที่ยังไม่ยืนยัน':'GIS อ้างอิง'} · ครอบคลุม {NUM(result.coverage_pct)}%</p>
+  <details><summary>รายละเอียดแหล่งข้อมูลและพื้นที่ทับซ้อน</summary><GisOverlayReport overlay={result}/></details>
+ </section>}
  {result?.zones?.length>0&&<button className="legal-run" onClick={()=>onLegal({mode:mode==='demo'?'gis_demo':mode==='import'?'gis_import':'gis',gisDemoCase:demoCase,gisLookupId:result.lookup_id})}>ตรวจ PDF กฎหมายตามโซน</button>}
+ {busy&&<button className="legal-secondary" onClick={clear}>หยุดรอ</button>}
+ {mode==='actual'&&<a className="legal-secondary" href="https://landuseplan.dpt.go.th/map/" target="_blank" rel="noreferrer">เปิด DPT ตรวจสอบด้วยตนเอง</a>}
  <button className="legal-secondary" onClick={onManual}>กรอกผังจาก DPT เอง → Legal RAG</button>
  </div></aside>
 }
