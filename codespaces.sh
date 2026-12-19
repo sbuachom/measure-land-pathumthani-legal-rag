@@ -8,19 +8,17 @@ setup() {
   .venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt
   npm ci
   .venv/bin/python tools/index_corpus.py
-  # DPT uses Chromium in headless mode. PDF RAG does not require a browser driver.
-  if [[ "${CODESPACES:-}" == true ]] && ! (command -v chromium >/dev/null && command -v chromedriver >/dev/null); then
-    # Limit APT to the Debian image's signed package sources when available.
-    # Unrelated third-party sources (e.g. Yarn) can have stale signing keys.
-    # Never disable signature verification or modify the system sources.
+  # Firefox keeps its default sandbox and works in restricted Codespace namespaces.
+  if [[ "${CODESPACES:-}" == true ]] && ! command -v firefox-esr >/dev/null; then
     local apt_options=()
     if [[ -f /etc/apt/sources.list.d/debian.sources ]]; then
       apt_options=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/debian.sources -o Dir::Etc::sourceparts=-)
     fi
-    if ! (sudo apt-get "${apt_options[@]}" update && sudo apt-get "${apt_options[@]}" install -y --no-install-recommends chromium chromium-driver); then
-      echo 'WARNING: Chromium setup failed; PDF demo remains available. Live DPT needs a compatible browser/driver.' >&2
+    if ! (sudo apt-get "${apt_options[@]}" update && sudo apt-get "${apt_options[@]}" install -y --no-install-recommends firefox-esr); then
+      echo 'WARNING: Firefox setup failed. GIS and PDF RAG remain available.' >&2
     fi
   fi
+
 }
 wait_for() {
   local url="$1" i
@@ -33,6 +31,7 @@ wait_for() {
 start() {
   test -x .venv/bin/python && test -f node_modules/vite/bin/vite.js || { echo 'Run bash codespaces.sh setup first.' >&2; return 1; }
   export DPT_HEADLESS=1
+  if [[ "${CODESPACES:-}" == true ]] && command -v firefox-esr >/dev/null; then export DPT_BROWSER="${DPT_BROWSER:-firefox}"; fi
   if command -v chromium >/dev/null; then export DPT_CHROME_BINARY="$(command -v chromium)"; fi
   if command -v chromedriver >/dev/null; then export DPT_CHROMEDRIVER="$(command -v chromedriver)"; fi
   if ! curl --max-time 2 -fsS http://127.0.0.1:5000/api/v1/legal/health >/dev/null 2>&1; then

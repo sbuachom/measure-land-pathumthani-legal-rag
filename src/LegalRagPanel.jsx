@@ -37,7 +37,7 @@ export default function LegalRagPanel({onClose,autoRun=false,initialMode="actual
    api('/health').then(h=>{if(alive)setHealth(h)}).catch(()=>{});
    const changed=()=>{setContext(current());setSummaryFacts({...initialSummaryFacts});setRoad('');setNonpark('');setManualPlan('');setManualCode('');setManualColor('');invalidate()};
    window.addEventListener('land-measure-parcel-changed',changed);
-   if(autoRun&&current().geometry&&current().dptJobId)run();
+   if(autoRun&&(initialMode==='gis_demo'||current().geometry))run();
    return ()=>{alive=false;epoch.current++;window.removeEventListener('land-measure-parcel-changed',changed)};
  },[]);
  const fixture=cases.find(c=>c.case_id===caseId);
@@ -64,7 +64,7 @@ export default function LegalRagPanel({onClose,autoRun=false,initialMode="actual
  {mode!=='demo'&&<label className="legal-field">วันที่ประเมิน<input type="date" value={analysisDate} onChange={e=>{setAnalysisDate(e.target.value);invalidate()}}/></label>}
  {mode!=='demo'&&<label className="legal-field">พื้นที่กันไว้สำหรับถนน/ระบายน้ำ/ข้อจำกัดอื่น (ตร.ม.) · สมมุติฐานเพื่อคำนวณพื้นที่ขายเท่านั้น<input type="number" min="0" step="1" value={nonpark} onChange={e=>{setNonpark(e.target.value);invalidate()}} placeholder="เว้นว่างหากไม่ทราบ"/></label>}
  {mode==='demo'&&<label className="legal-field">ความกว้างเขตทาง (เมตร)<input type="number" min="0" max="1000" step="0.1" value={road} onChange={e=>{setRoad(e.target.value);invalidate()}} placeholder="ไม่ทราบ"/></label>}
- <button className="legal-run" onClick={run} disabled={busy||(mode==='demo'?!caseId:['actual','gis','gis_import'].includes(mode)?!context.geometry:mode==='gis_demo'?false:mode==='manual_review'?(!context.geometry||!manualPlan.trim()||!manualCode.trim()||!manualColor):!pdfCases.length)}>{busy?'กำลังค้น PDF และตรวจเงื่อนไข…':'ประเมินข้อกฎหมาย'}</button>
+ <button className="legal-run" onClick={run} disabled={busy||(mode==='demo'?!caseId:['actual','gis','gis_import'].includes(mode)?!context.geometry:mode==='gis_demo'?false:mode==='manual_review'?(!context.geometry||!manualPlan.trim()||!manualCode.trim()||!manualColor):!pdfCases.length)}>{busy?'กำลังค้น PDF และตรวจเงื่อนไข…':'คำนวณและแสดงสรุปศักยภาพที่ดิน'}</button>
  {health?.corpus&&<p className="legal-small">คลัง PDF: {health.corpus.pdfs_downloaded} ไฟล์ · อ่านข้อความได้ {health.corpus.indexable} · OCR ต้องตรวจทาน {health.corpus.ocr_required} · ยังตรวจความครบถ้วนไม่เสร็จ · {health.model_requested?'Qwen: '+health.model_requested:'baseline PDF retrieval & rules'}</p>}
  {error&&<p role="alert" className="legal-error">{error}</p>}
  <div aria-live="polite">{result&&<>{result.gis_overlay&&<GisOverlayReport overlay={result.gis_overlay}/>} {result.development_summary&&<DevelopmentSummary key={result.run_id} summary={result.development_summary} runId={result.run_id} isManual={mode==='manual_review'} analysisDate={result.date}/>}<div className="legal-summary"><b>{result.synthetic?'ผลประเมินสมมติ':'ผลตรวจเบื้องต้น'}</b><p>{result.warning}</p>{result.dpt_context&&<div className="legal-kpis"><div><small>สีผังเมือง</small><b>{result.dpt_context.zone_color||'ไม่ทราบ'}</b></div><div><small>หมายเลขบริเวณ</small><b>{result.dpt_context.zone_code||'ไม่ทราบ'}</b></div></div>}{result.estimated_area_m2!=null&&<p>พื้นที่{result.hypothetical_site?'สมมุติ':'ประมาณ'} {result.estimated_area_m2.toLocaleString()} ตร.ม.</p>}<small>Run ID: {result.run_id}</small></div>

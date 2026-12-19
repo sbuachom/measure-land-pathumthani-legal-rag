@@ -131,7 +131,14 @@ def build_summary(result,facts,road_width_m=None,geometry=None):
         for term in terms:
             item=match_evidence(doc,n,term)
             if item and item['id'] not in {e['id'] for e in metric_evidence}:metric_evidence.append(item)
-    return {'version':1,'site':{'area_m2':area,'thai_area':thai_area(area),'geometry':geometry_metrics(geometry),
+    overlay=result.get('gis_overlay')
+    zoning_overlay=None
+    if overlay:
+        zoning_overlay={'status':overlay['status'],'coverage_pct':overlay['coverage_pct'],
+            'synthetic':overlay.get('synthetic',False),'unverified_import':overlay.get('unverified_import',False),
+            'source_label':overlay['dataset']['source_label'],
+            'zones':[{'zone_color':z['zone_color'],'zone_code':z['zone_code'],'share_pct':z['share_pct']} for z in overlay['zones']]}
+    return {'version':2,'zoning_overlay':zoning_overlay,'site':{'area_m2':area,'thai_area':thai_area(area),'geometry':geometry_metrics(geometry),
                  'road_width_m':road_width_m,**f,'fact_source':'user_entered_unverified','hypothetical':bool(result.get('hypothetical_site'))},
             'zoning':result.get('dpt_context'),'selected_use':use,'selected_use_label':USES[use],
             'screening_status':status,'legal_status':'needs_info','reason':row.get('reason'),

@@ -10,7 +10,7 @@ export default function App() {
   const [gisOpen,setGisOpen] = useState(false);
   const [gisLegal,setGisLegal] = useState(null);
   const openGis=()=>{setLegalOpen(false);setGisOpen(true)};
-  const openGisLegal=(data)=>{setGisOpen(false);setManualMode(false);setGisLegal(data);setAutoRun(0);setLegalOpen(true)};
+  const openGisLegal=(data)=>{setGisOpen(false);setManualMode(false);setGisLegal(data);setAutoRun(k=>k+1);setLegalOpen(true)};
   useEffect(()=>{
     const ready=()=>{setGisLegal(null);setGisOpen(false);setManualMode(false);setAutoRun(k=>k+1);setLegalOpen(true)};
     const manual=()=>{setGisLegal(null);setGisOpen(false);setManualMode(true);setAutoRun(k=>k+1);setLegalOpen(true)};
@@ -35,7 +35,7 @@ export default function App() {
 <div id="map"></div>
 <button onClick={() => {setGisOpen(false);setGisLegal(null);setLegalOpen(true)}} style={{position:'fixed',top:16,left:16,zIndex:2700,padding:'10px 18px',background:'#163659',color:'#fff',border:'1px solid #c2d0e0',borderRadius:10,fontWeight:700,boxShadow:'0 3px 12px #16365933'}}>Legal RAG</button>
 {gisOpen&&<GisPanel onClose={()=>setGisOpen(false)} onLegal={openGisLegal} onManual={()=>{setGisOpen(false);setGisLegal(null);setManualMode(true);setAutoRun(k=>k+1);setLegalOpen(true)}}/>}
-{legalOpen && <LegalRagPanel key={autoRun+'-'+(gisLegal?.mode||'legacy')} initialMode={gisLegal?.mode||(manualMode?"manual_review":"actual")} gisDemoCase={gisLegal?.gisDemoCase} gisLookupId={gisLegal?.gisLookupId} autoRun={autoRun>0&&!manualMode&&!gisLegal} onClose={() => {setLegalOpen(false);setGisLegal(null);setManualMode(false);setAutoRun(0)}} />}
+{legalOpen && <LegalRagPanel key={autoRun+'-'+(gisLegal?.mode||'legacy')} initialMode={gisLegal?.mode||(manualMode?"manual_review":"actual")} gisDemoCase={gisLegal?.gisDemoCase} gisLookupId={gisLegal?.gisLookupId} autoRun={autoRun>0&&!manualMode} onClose={() => {setLegalOpen(false);setGisLegal(null);setManualMode(false);setAutoRun(0)}} />}
 
 <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[2000] bg-gray-900 text-white px-6 py-3 rounded-full shadow-lg font-medium text-sm flex items-center space-x-3" id="message-box">
 <i className="fas fa-info-circle text-blue-400"></i>

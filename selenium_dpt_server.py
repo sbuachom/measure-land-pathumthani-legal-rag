@@ -5,6 +5,8 @@ from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.firefox.options import Options as FirefoxOptions
+from selenium.webdriver.firefox.service import Service as FirefoxService
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
@@ -19,6 +21,7 @@ import time
 import math
 import json
 import base64
+import shutil
 
 
 app = Flask(__name__)
@@ -28,7 +31,8 @@ JOBS = {}
 JOB_INPUTS = {}  # Geometry and point associated with each server-generated job
 
 from legal_rag.routes import create_legal_blueprint
-from legal_rag.integration import validate_polygon
+from legal_rag.integration import validate_polygon, point_in_polygon
+from shapely.geometry import shape
 from legal_rag.zoning import zoning_identity
 app.register_blueprint(create_legal_blueprint(JOBS, JOB_INPUTS))
 
@@ -814,10 +818,13 @@ def extract_dpt_page_summary(driver, wait_seconds=10):
                     .map(textOf)
                     .find(text=>text.includes('ที่ดินประเภท') || text.includes('สี')) || '';
 
-                const areaText = all('span.text, div.text, p, span, div')
+                const areas = all('span.text, div.text, p, span, div')
                     .map(textOf)
-                    .filter(text => text.length<90 && /^บริเวณ\s*[:：]/.test(text))
-                    .sort((a,b)=>a.length-b.length)[0] || '';
+                    .filter(text => text.length<90)
+                    .map(text=>text.match(/^(?:บริเวณ\s*(?:หมายเลข)?|หมายเลข\s*บริเวณ)\s*[:：]?\s*([๐-๙0-9]{1,3}(?:\s*\.\s*[๐-๙0-9]{1,3})?(?:\s*\/\s*[๐-๙0-9]{1,3})?)\s*$/))
+                    .filter(Boolean).map(m=>m[1]);
+                const unique = [...new Set(areas.map(a=>a.replace(/\s/g,'')))];
+                const areaText = unique.length===1 ? unique[0] : '';
 
                 return {
                     plan_name: planTitle,
@@ -859,27 +866,30 @@ def run_case_1_dpt(driver, wait, lat, lng, job_id):
     set_input_value(driver, longitude_input, lng)
 
     update_job(job_id, 50, "Case 1/3: กำลังกดค้นหาบน DPT...")
-    get_network_capture(driver).poll()
-    driver._landuse_network_capture = BrowserNetworkCapture(driver)
+    if getattr(driver,"_landuse_cdp_enabled",False):
+        get_network_capture(driver).poll()
+        driver._landuse_network_capture = BrowserNetworkCapture(driver)
     click_element(driver, wait, By.XPATH, "//button[@type='submit'][.//span[normalize-space()='ค้นหา']]")
     update_job(job_id, 55, "Case 1/3: กำลังตรวจสอบผลลัพธ์จาก DPT...")
-    time.sleep(4)
+    time.sleep(2)
 
     if is_dpt_bangkok_alert(driver):
         raise BangkokAreaDetected("DPT_BANGKOK_ALERT")
     if is_dpt_no_result(driver):
         raise DptNoResult("DPT_NOT_FOUND")
 
-    update_job(job_id, 60, "Case 1/3: พบข้อมูลจาก DPT แล้ว กำลังดึงข้อมูลจาก API appdata...")
-    try:
-        api_data = get_dpt_appdata_from_browser(driver)
-        parsed = parse_dpt_appdata(api_data)
-    except Exception as api_error:
-        print("DPT appdata error:", str(api_error))
-        parsed = {}
-
-    update_job(job_id, 70, "กำลังอ่านเฉพาะสีและหมายเลขบริเวณจาก DPT")
+    update_job(job_id, 60, "กำลังอ่านสีและหมายเลขจากผลค้นหาของ DPT")
     page = extract_dpt_page_summary(driver)
+    parsed = {}
+    if getattr(driver,"_landuse_cdp_enabled",False):
+        try:
+            api_data = get_dpt_appdata_from_browser(driver)
+            parsed = parse_dpt_appdata(api_data)
+        except Exception as api_error:
+            print("DPT appdata error:", str(api_error))
+    # Firefox uses the visible DPT result and the plan-specific PDF legend;
+    # it does not replay private APIs or disable browser security.
+    update_job(job_id, 70, "กำลังตรวจสอบความสอดคล้องของสีและหมายเลขบริเวณ")
     identity = merge_identity(parsed, page)
     found = complete(identity)
     message = ("พบสีและหมายเลขบริเวณ" if found else
@@ -1328,26 +1338,67 @@ def run_case_2_fallback(driver, wait, lat, lng, job_id):
     return result
 
 
-def process_landuse_check(job_id, lat, lng):
-    driver = None
-    try:
-        update_job(job_id, 5, "กำลังเริ่มต้น Browser สำหรับตรวจสอบข้อมูล...")
-        options = Options()
-        options.set_capability("goog:loggingPrefs", {"performance": "ALL"})
-        if os.environ.get("DPT_HEADLESS") == "1":
+def create_dpt_browser():
+    """In Codespaces use Firefox (Chromium namespace sandbox cannot initialise).
+    Never turn off sandboxing or TLS verification. Preserve Chrome on desktops.
+    """
+    configured=os.environ.get("DPT_BROWSER","auto").lower()
+    if configured not in ("auto","firefox","chrome"):
+        raise ValueError("DPT_BROWSER must be auto, firefox, or chrome")
+    firefox_binary=os.environ.get("DPT_FIREFOX_BINARY") or shutil.which("firefox-esr") or shutil.which("firefox")
+    prefer_firefox=configured=="firefox" or (configured=="auto" and os.environ.get("CODESPACES","").lower()=="true" and firefox_binary)
+    def firefox():
+        options=FirefoxOptions()
+        options.accept_insecure_certs=False
+        if os.environ.get("DPT_HEADLESS")=="1":options.add_argument("-headless")
+        if firefox_binary:options.binary_location=firefox_binary
+        options.page_load_strategy="none"
+        driver_path=os.environ.get("DPT_GECKODRIVER")
+        driver=webdriver.Firefox(service=FirefoxService(driver_path),options=options) if driver_path else webdriver.Firefox(options=options)
+        driver._landuse_cdp_enabled=False
+        return driver
+    def chrome():
+        options=Options()
+        options.set_capability("goog:loggingPrefs", {"performance":"ALL"})
+        options.page_load_strategy="none"
+        if os.environ.get("DPT_HEADLESS")=="1":
             options.add_argument("--headless=new")
             options.add_argument("--window-size=1440,1000")
             options.add_argument("--disable-dev-shm-usage")
-        else:
-            options.add_argument("--start-maximized")
-        chrome_binary = os.environ.get("DPT_CHROME_BINARY")
-        if chrome_binary:
-            options.binary_location = chrome_binary
-        driver_path = os.environ.get("DPT_CHROMEDRIVER") or ChromeDriverManager().install()
-        driver = webdriver.Chrome(service=Service(driver_path), options=options)
-        driver.execute_cdp_cmd("Network.enable", {})
-        driver._landuse_network_capture = BrowserNetworkCapture(driver)
-        wait = WebDriverWait(driver, 30)
+        else:options.add_argument("--start-maximized")
+        chrome_binary=os.environ.get("DPT_CHROME_BINARY")
+        if chrome_binary:options.binary_location=chrome_binary
+        driver_path=os.environ.get("DPT_CHROMEDRIVER") or ChromeDriverManager().install()
+        driver=webdriver.Chrome(service=Service(driver_path),options=options)
+        try:
+            driver.execute_cdp_cmd("Network.enable", {})
+            driver._landuse_network_capture=BrowserNetworkCapture(driver)
+            driver._landuse_cdp_enabled=True
+        except Exception:
+            driver.quit()
+            raise
+        return driver
+    if prefer_firefox:driver=firefox()
+    else:
+        try:driver=chrome()
+        except Exception:
+            if configured!="auto" or not firefox_binary:raise
+            driver=firefox()
+    try:
+        driver.set_page_load_timeout(18)
+        driver.set_window_size(1440,1000)
+    except Exception:
+        driver.quit()
+        raise
+    return driver
+
+
+def process_landuse_check(job_id, lat, lng):
+    driver = None
+    try:
+        update_job(job_id, 5, "กำลังเริ่มต้นเบราว์เซอร์สำหรับตรวจสอบข้อมูล...")
+        driver = create_dpt_browser()
+        wait = WebDriverWait(driver, 19)
 
         try:
             result = run_case_1_dpt(driver, wait, lat, lng, job_id)
@@ -1436,7 +1487,10 @@ def open_dpt():
     geometry_hash = None
     if data.get("geometry") is not None:
         try:
-            _, geometry_hash, _ = validate_polygon(data["geometry"])
+            geo, geometry_hash, _ = validate_polygon(data["geometry"])
+            if not point_in_polygon({"lat":lat,"lng":lng},geo):
+                point=shape(geo).representative_point()
+                lat,lng=point.y,point.x
         except (ValueError,TypeError) as exc:
             return jsonify({"success": False, "message": str(exc), "error": "INVALID_GEOMETRY"}), 422
     job_id = str(uuid.uuid4())
@@ -1445,7 +1499,7 @@ def open_dpt():
     thread = threading.Thread(target=process_landuse_check, args=(job_id, lat, lng))
     thread.daemon = True
     thread.start()
-    return jsonify({"success": True, "job_id": job_id})
+    return jsonify({"success": True, "job_id": job_id, "lookup_point":{"lat":lat,"lng":lng}})
 
 
 @app.route("/job-status/<job_id>", methods=["GET"])

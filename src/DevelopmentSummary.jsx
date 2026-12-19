@@ -60,6 +60,8 @@ const Metric=({label,value,note})=><div className="ds-metric"><small>{label}</sm
 export default function DevelopmentSummary({summary,runId,isManual,analysisDate}){
  const ref=useRef(null),[exporting,setExporting]=useState(false),[exportError,setExportError]=useState(''),[mapImage,setMapImage]=useState(''),[mapBusy,setMapBusy]=useState(false);
  const {site,zoning,legal_metrics:m,scenario,road_check:road,lot_check:lot}=summary,g=site.geometry,t=site.thai_area;
+ const overlay=summary.zoning_overlay;
+ const source=site.hypothetical?'แปลงตัวอย่างสมมติ · PDF จริง':isManual?'ผังที่กรอกเองยังไม่ยืนยัน':overlay?overlay.unverified_import?'GIS นำเข้า · ยังไม่ยืนยัน':'GIS ตามชุดข้อมูลอ้างอิง':zoning?'DPT จุดเดียว · ยังไม่ยืนยันทั้งแปลง':'ยังไม่ได้ยืนยันผังเมือง';
  const candidate=summary.screening_status,blocked=candidate==='prohibition_candidate';
  useEffect(()=>{setMapImage('');setExportError('');ref.current?.scrollIntoView({block:'start',behavior:'smooth'})},[runId]);
  async function capture(){
@@ -96,7 +98,7 @@ export default function DevelopmentSummary({summary,runId,isManual,analysisDate}
  <div className="ds-actions"><button className="legal-secondary" disabled={exporting||mapBusy} onClick={savePdf}>{exporting?'กำลังสร้าง PDF…':'Export Summary PDF'}</button>{g&&window.captureLandMapForSummary&&<button className="legal-secondary" disabled={mapBusy||exporting} onClick={capture}>{mapBusy?'กำลังจับภาพ…':'เพิ่มภาพแผนที่จริง'}</button>}</div>
  {exportError&&<p role="alert" className="legal-error">{exportError}</p>}
  <div ref={ref} className="ds-report">
- <header className="ds-title" data-report-block><span>MEASURE LAND / DEVELOPMENT SCREENING</span><h2>สรุปศักยภาพพัฒนาที่ดิน</h2><p>{site.hypothetical?'แปลงตัวอย่างสมมติ · ข้อกฎหมายจาก PDF จริง':isManual?'แปลงวาดจริง · ผังที่กรอกเองยังไม่ยืนยัน':'แปลงวาดจริง · ผังจาก DPT จุดเดียว'} · {analysisDate}</p><div className="ds-alert">ผลตรวจเบื้องต้น ไม่ใช่หนังสือรับรองการจัดสรรหรือใบอนุญาต</div></header>
+ <header className="ds-title" data-report-block><span>MEASURE LAND / DEVELOPMENT SCREENING</span><h2>สรุปศักยภาพพัฒนาที่ดิน</h2><p>{source} · {analysisDate}</p><div className="ds-alert">ผลตรวจเบื้องต้น ไม่ใช่หนังสือรับรองการจัดสรรหรือใบอนุญาต</div></header>
  <Section title="1  ข้อมูลตั้งต้น">
  <div className="ds-site-grid"><div className="ds-map">{g?(mapImage?<img src={mapImage} alt="ภาพแผนที่ของแปลงที่ประเมิน"/>:<ParcelShape geometry={g}/>):<div className="ds-no-map">โหมดตัวอย่าง: ไม่มีขอบเขตแปลงจริง</div>}<small>{mapImage?'ภาพจากแผนที่ที่วาด ไม่ใช่ภาพรังวัด':g?'แผนภาพแนวเขตจาก Polygon · ไม่ใช่ภาพถ่ายหรือหลักฐานรังวัด':'ไม่มีพิกัดจริงในกรณีตัวอย่าง'}</small></div>
  <dl className="ds-facts">
@@ -105,7 +107,7 @@ export default function DevelopmentSummary({summary,runId,isManual,analysisDate}
  <Pair label="พื้นที่">{val(site.area_m2,'ตร.ม.')}{!site.hypothetical&&<small>ประมาณจากขอบเขต Polygon</small>}</Pair>
  <Pair label="รูปแปลงโดยประมาณ">{g?val(g.extent_ew_m,'ม.')+' ตะวันออก–ตะวันตก × '+val(g.extent_ns_m,'ม.')+' เหนือ–ใต้':'ไม่ระบุ'}</Pair>
  <Pair label="หน้ากว้างติดถนน">{val(site.frontage_m,'ม.')}<small>ข้อมูลผู้กรอก ไม่ใช่ความกว้างเขตทาง</small></Pair>
- <Pair label="ผังเมือง">{zoning?zoning.zone_color+' · '+zoning.zone_code:'ยังไม่ยืนยันสีและหมายเลข'}{zoning&&<small>{zoning.routing?.plan_name||zoning.plan_name||zoning.routing?.plan_id||''} · {isManual?'กรอกเอง':site.hypothetical?'ตัวอย่าง':'DPT จุดเดียว'}</small>}</Pair>
+ <Pair label="ผังเมือง">{overlay?.zones?.length?overlay.zones.map((z,i)=><div key={i}>{z.zone_color} · {z.zone_code} <small>ทับซ้อน {fmt(z.share_pct)}%</small></div>):zoning?zoning.zone_color+' · '+zoning.zone_code:'ยังไม่ยืนยันสีและหมายเลข'}{zoning&&<small>{zoning.routing?.plan_name||zoning.plan_name||zoning.routing?.plan_id||''}</small>}<small>{source}{overlay?' · ครอบคลุม '+fmt(overlay.coverage_pct)+'% · '+overlay.source_label:''}</small></Pair>
  <Pair label="ถนนหน้าแปลง">{site.road_name||'ยังไม่ทราบ'}</Pair>
  <Pair label="ความกว้างเขตทาง">{val(site.road_width_m,'ม.')}<small>{site.road_source||'ยังไม่มีเอกสารยืนยัน'} · ผู้กรอก</small></Pair>
  <Pair label="ระยะจากรถไฟฟ้า">{site.station_name||'ยังไม่ทราบ'}{site.rail_distance_m!=null&&<small>{val(site.rail_distance_m,'ม.')} · {railMethods[site.rail_distance_method]} · ผู้กรอก</small>}</Pair>

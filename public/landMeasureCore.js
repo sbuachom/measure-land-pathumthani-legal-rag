@@ -904,7 +904,7 @@
                 if (signal.aborted) throw new Error('DPT wait stopped');
                 if (!result || result.success === false) throw new Error('DPT result failed');
                 latestDptJobId = result.provider === 'dpt' && result.found && result.dpt?.zone_code && result.dpt?.zone_color && !result.dpt?.routing?.legend_conflict ? (started.job_id || null) : null;
-                result.request_coordinate = {lat: coord.lat, lng: coord.lng};
+                result.request_coordinate = started.lookup_point || {lat: coord.lat, lng: coord.lng};
                 if (inline) return {result, jobId:latestDptJobId};
                 window.dispatchEvent(new CustomEvent('land-measure-parcel-changed'));
                 renderPlanningResult(result);
