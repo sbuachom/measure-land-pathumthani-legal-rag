@@ -23,6 +23,11 @@ import math
 import json
 import base64
 import shutil
+import secrets
+import hmac
+import re
+
+from legal_rag.browser_connector import browser_result
 
 
 app = Flask(__name__)
@@ -30,6 +35,9 @@ CORS(app, origins=["http://localhost:5173", "http://127.0.0.1:5173"])
 
 JOBS = {}
 JOB_INPUTS = {}  # Geometry and point associated with each server-generated job
+BROWSER_PENDING = {}  # one-time token; token is not sent to DPT
+BROWSER_LOCK = threading.Lock()
+BROWSER_JOB_TTL = 90
 
 from legal_rag.routes import create_legal_blueprint
 from legal_rag.integration import validate_polygon, point_in_polygon
@@ -1502,6 +1510,9 @@ def open_dpt():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"success": False, "message": "JSON object required"}), 400
+    transport = data.get("transport", "server")
+    if transport not in ("server", "client_browser"):
+        return jsonify({"success": False, "message": "Invalid DPT transport"}), 400
     lat = data.get("lat")
     lng = data.get("lng")
     if lat is None or lng is None:
@@ -1528,10 +1539,47 @@ def open_dpt():
     job_id = str(uuid.uuid4())
     JOB_INPUTS[job_id] = {"geometry_hash": geometry_hash, "point":{"lat":lat,"lng":lng}}
     update_job(job_id, 0, "รับคำขอตรวจสอบการใช้งานแล้ว")
+    if transport == "client_browser":
+        # Link the connector's browser response to exactly this geometry/point.
+        # Nonce is replay protection, NOT an assertion of DPT authenticity.
+        with BROWSER_LOCK:
+            now=time.monotonic()
+            expired=[j for j,(_,deadline) in BROWSER_PENDING.items() if deadline<now]
+            for j in expired:
+                BROWSER_PENDING.pop(j,None)
+                update_job(j,100,"หมดเวลารอผล Chrome ผู้ใช้",error="BROWSER_JOB_EXPIRED")
+            if len(BROWSER_PENDING)>=20:
+                JOBS.pop(job_id,None); JOB_INPUTS.pop(job_id,None)
+                return jsonify({"success":False,"message":"Too many pending browser lookups"}),429
+            token=secrets.token_urlsafe(32)
+            BROWSER_PENDING[job_id]=(token,now+BROWSER_JOB_TTL)
+        JOB_INPUTS[job_id]["transport"]="client_browser"
+        return jsonify({"success":True,"job_id":job_id,"client_token":token,"lookup_point":{"lat":lat,"lng":lng}})
     thread = threading.Thread(target=process_landuse_check, args=(job_id, lat, lng))
     thread.daemon = True
     thread.start()
     return jsonify({"success": True, "job_id": job_id, "lookup_point":{"lat":lat,"lng":lng}})
+
+
+@app.route("/api/v1/dpt-browser/complete/<job_id>", methods=["POST"])
+def complete_dpt_browser(job_id):
+    if request.content_length and request.content_length>600*1024:
+        return jsonify({"success":False,"message":"Browser result too large"}),413
+    body=request.get_json(silent=True)
+    if not isinstance(body,dict) or set(body)!={"token","result"} or not isinstance(body["token"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}",body["token"]):
+        return jsonify({"success":False,"message":"Invalid browser result submission"}),400
+    with BROWSER_LOCK:
+        pending=BROWSER_PENDING.get(job_id)
+        if not pending or pending[1]<time.monotonic() or not hmac.compare_digest(body["token"],pending[0]):
+            return jsonify({"success":False,"message":"Invalid or expired browser job"}),403
+        # Consume valid token even if the result is malformed.
+        BROWSER_PENDING.pop(job_id,None)
+    try:result=browser_result(body["result"])
+    except ValueError:
+        update_job(job_id,100,"ข้อมูล Browser Connector ไม่ผ่านการตรวจรูปแบบ",error="INVALID_BROWSER_RESULT")
+        return jsonify({"success":False,"message":"Invalid DPT browser result"}),422
+    update_job(job_id,100,result["message"],result=result)
+    return jsonify(result)
 
 
 @app.route("/job-status/<job_id>", methods=["GET"])

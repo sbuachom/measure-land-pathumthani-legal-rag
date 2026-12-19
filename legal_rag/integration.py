@@ -88,14 +88,18 @@ from .pdf_rag import evaluate_pdf, corpus_health, MANIFEST
 from .zoning import zoning_identity, explicit_color, normalize_code
 
 def point_context(job,job_input,polygon_hash,geometry):
-    """Only exact, server-owned point response. Never accept client legal text."""
+    """Exact point/geometry linkage; browser transport is explicitly unverified."""
     if not job_input or job_input.get('geometry_hash')!=polygon_hash or not point_in_polygon(job_input.get('point'),geometry):return None
     if not job or job.get('status')!='done' or job.get('error'):return None
     result=job.get('result') or {}
-    if result.get('provider')!='dpt' or result.get('case')!='CASE_1_DPT' or not result.get('found'):return None
+    if result.get('provider')!='dpt' or result.get('case') not in ('CASE_1_DPT','CASE_1_DPT_CLIENT') or not result.get('found'):return None
+    client=result.get('case')=='CASE_1_DPT_CLIENT'
+    if client != (job_input.get('transport')=='client_browser'):return None
     dpt=result.get('dpt') or {}
     if not dpt.get('zone_code') or not dpt.get('zone_color') or dpt.get('routing',{}).get('legend_conflict'):return None
     ctx={'zone_color':dpt['zone_color'],'zone_code':dpt['zone_code'],'routing':dpt.get('routing',{}),'source':DPT_SOURCE,'point':job_input.get('point')}
+    if client:
+        ctx.update(source_transport='client_browser',server_verified=False)
     image=dpt.get('landuse_image_data_url')
     if isinstance(image,str) and image.startswith('data:image/png;base64,') and len(image)<=512*1024:
         ctx['landuse_image_data_url']=image
@@ -144,7 +148,7 @@ def actual_assess(body,jobs,job_inputs):
     if jobid is not None and not isinstance(jobid,str):raise ValueError('invalid dpt_job_id')
     ctx=point_context(jobs.get(jobid),job_inputs.get(jobid),h,geom)
     return {'run_id':str(uuid4()),'synthetic':False,'mode':'actual_pdf_rag','date':str(as_of),
-      'warning':'ผลตรวจตัวบทเบื้องต้น ไม่ใช่ใบอนุญาต: ผังจาก DPT เป็นจุดเดียว ไม่ใช่ overlay ทั้งแปลง และยังตรวจฉบับปัจจุบัน/ข้อยกเว้นไม่ครบ',
+      'warning':('ผลตรวจจาก DPT ผ่าน Chrome ผู้ใช้ ไม่ได้ยืนยันฝั่งเซิร์ฟเวอร์ · ' if ctx and ctx.get('source_transport')=='client_browser' else '')+'ผลตรวจตัวบทเบื้องต้น ไม่ใช่ใบอนุญาต: ผังจาก DPT เป็นจุดเดียว ไม่ใช่ overlay ทั้งแปลง และยังตรวจฉบับปัจจุบัน/ข้อยกเว้นไม่ครบ',
       'geometry_hash':h,'estimated_area_m2':area,'area_method':'spherical Turf-compatible approximate; not cadastral area',
       'input':{'geometry':geom,'facts':{'road_width_m':fact}},
       'dpt_context':ctx,'corpus':corpus_health(),'missing':MANIFEST['unresolved']+['GIS overlay ทั้งแปลง','จำนวนแปลงย่อย เขตทาง รูปแปลง จุดระบายน้ำ และข้อจำกัดเฉพาะพื้นที่'],

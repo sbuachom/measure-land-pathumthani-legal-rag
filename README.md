@@ -194,3 +194,6 @@ After drawing a valid single-ring polygon and running Legal RAG, open **ทด�
 - Performance bound: up to 600 plots / bounded candidate checks; larger or irregular sites may need manual subdivision or a different planning algorithm. Holes and self-intersecting polygons are rejected. There is no road access, emergency turning, drainage, infrastructure or legal subdivision certification.
 
 Testing: `node --test tests/site_planner.test.mjs`. Optional full local browser integration (uses a synthetic drawn polygon and real local RAG, no live DPT): start Flask and Vite, install Playwright and Chromium, then `CHROMIUM_PATH=/path/to/chromium python tests/ui_site_planner.py`.
+
+### ทางเลือกตรวจ DPT ผ่าน Chrome ของผู้ใช้ (ไม่ต้องใช้ GIS ผังสี)
+หาก Codespaces เชื่อมต่อ DPT ไม่ได้ สามารถติดตั้ง [Chrome DPT Connector](browser_connector/README.md) ครั้งเดียวบนเครื่องผู้ใช้ โปรแกรมจะตรวจจับ extension อัตโนมัติและเปิด DPT เพื่อส่งพิกัด อ่านสีและหมายเลขผังจริงที่แสดงในหน้า แล้วส่งผลกลับ Legal RAG โดยไม่ใช้ค่าที่คาดเดา ผลดังกล่าวเป็นข้อมูลจาก Chrome ผู้ใช้ที่ยังไม่ได้รับการยืนยันจากเซิร์ฟเวอร์ และเป็นเพียงพิกัดจุดเดียว วิธีนี้ต้องให้ DPT เปิดได้บนเครือข่ายเครื่องผู้ใช้เอง

@@ -109,3 +109,32 @@ test('main map action invokes DPT directly, without a zoning GIS status request'
  assert.match(app,/onClick=\{openDpt\}/);
  assert.doesNotMatch(app,/onClick=\{openGis\}|<GisPanel/);
 });
+
+test('Chrome connector sends actual bound lookup point and relays result through token endpoint',async()=>{
+ const calls=[],messages=[];
+ const observation={ok:true,page:{plan_name:'ผังเมืองรวมตัวอย่าง',area_text:'1.1',color:'สีชมพู'}};
+ const r={success:true,provider:'dpt',found:true,dpt:{zone_color:'สีชมพู',zone_code:'1.1',routing:{source_transport:'client_browser',server_verified:false}}};
+ const m=mock(async(url,opts)=>{
+  calls.push([url,JSON.parse(opts.body)]);
+  if(url==='/open-dpt')return response({success:true,job_id:'browser-job',client_token:'token',lookup_point:{lat:14.001,lng:100.501}});
+  return response(r);
+ });
+ m.ctx.window.chrome={runtime:{sendMessage(id,msg,cb){messages.push([id,msg]);cb(msg.type==='PING_DPT_CONNECTOR'?{ok:true}:observation)}}};
+ await m.ctx.openDptCoordinateSearch();
+ assert.equal(messages[1][1].lat,14.001);
+ assert.equal(messages[1][1].lng,100.501);
+ assert.equal(calls[0][1].transport,'client_browser');
+ assert.equal(calls[1][0],'/api/v1/dpt-browser/complete/browser-job');
+ assert.equal(calls[1][1].token,'token');
+ assert.deepEqual(calls[1][1].result,observation);
+ assert.equal(m.ctx.latestDptJobId,'browser-job');
+ assert.ok(m.events.includes('land-measure-legal-ready'));
+});
+test('Chrome connector failure cannot become a RAG identity',async()=>{
+ const m=mock(async(url)=>url==='/open-dpt'?response({success:true,job_id:'b-fail',client_token:'token',lookup_point:{lat:14,lng:100.5}}):response({success:true,provider:'dpt',found:false,dpt:{zone_code:null,zone_color:null}}));
+ m.ctx.window.chrome={runtime:{sendMessage(id,msg,cb){cb(msg.type==='PING_DPT_CONNECTOR'?{ok:true}:{ok:false,error:'DPT_RESULT_TIMEOUT'})}}};
+ await m.ctx.openDptCoordinateSearch();
+ assert.equal(m.ctx.latestDptJobId,null);
+ assert.equal(m.rendered().found,false);
+ assert.ok(!m.events.includes('land-measure-legal-ready'));
+});

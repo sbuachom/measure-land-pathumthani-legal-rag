@@ -61,7 +61,7 @@ export default function DevelopmentSummary({summary,runId,isManual,analysisDate}
  const ref=useRef(null),[exporting,setExporting]=useState(false),[exportError,setExportError]=useState(''),[mapImage,setMapImage]=useState(''),[mapBusy,setMapBusy]=useState(false);
  const {site,zoning,legal_metrics:m,scenario,road_check:road,lot_check:lot}=summary,g=site.geometry,t=site.thai_area;
  const overlay=summary.zoning_overlay;
- const source=site.hypothetical?'แปลงตัวอย่างสมมติ · PDF จริง':isManual?'ผังที่กรอกเองยังไม่ยืนยัน':overlay?overlay.unverified_import?'GIS นำเข้า · ยังไม่ยืนยัน':'GIS ตามชุดข้อมูลอ้างอิง':zoning?'DPT จุดเดียว · ยังไม่ยืนยันทั้งแปลง':'ยังไม่ได้ยืนยันผังเมือง';
+ const source=site.hypothetical?'แปลงตัวอย่างสมมติ · PDF จริง':isManual?'ผังที่กรอกเองยังไม่ยืนยัน':overlay?overlay.unverified_import?'GIS นำเข้า · ยังไม่ยืนยัน':'GIS ตามชุดข้อมูลอ้างอิง':zoning?zoning.source_transport==='client_browser'?'DPT ผ่าน Chrome ผู้ใช้ · ไม่ได้ยืนยันฝั่งเซิร์ฟเวอร์ · จุดเดียว':'DPT จุดเดียว · ยังไม่ยืนยันทั้งแปลง':'ยังไม่ได้ยืนยันผังเมือง';
  const candidate=summary.screening_status,blocked=candidate==='prohibition_candidate';
  useEffect(()=>{setMapImage('');setExportError('');ref.current?.scrollIntoView({block:'start',behavior:'smooth'})},[runId]);
  async function capture(){

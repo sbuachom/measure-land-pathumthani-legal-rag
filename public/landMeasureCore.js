@@ -738,7 +738,7 @@
             const exportButton = document.getElementById('planning-export-pdf-btn');
             latestPlanningResult = result;
 
-            if (source) source.innerText = isBma ? 'Bangkok City Plan GIS — ผังสี' : 'DPT';
+            if (source) source.innerText = isBma ? 'Bangkok City Plan GIS — ผังสี' : result.dpt?.routing?.source_transport==='client_browser' ? 'DPT ผ่าน Chrome ผู้ใช้ · ไม่ยืนยันฝั่งเซิร์ฟเวอร์' : 'DPT';
             if (exportButton) exportButton.classList.toggle('hidden', !(isDpt && result.found && result.dpt?.zone_color && result.dpt?.zone_code && !result.dpt?.routing?.legend_conflict));
             content.classList.remove('hidden');
             if (collapseIcon) {
@@ -798,7 +798,7 @@
                             <p class="text-xs text-slate-600 mt-2">${route.color_source?.startsWith('DPT usecode symbol')?'สีอ่านจากสัญลักษณ์ผังสีจริงของ DPT · พิกัดจุดเดียว':route.color_source?.includes('PDF')?'สีอ้างอิงจากบัญชีสี PDF ของผังที่ตรงกัน (ยังต้องยืนยันฉบับปัจจุบัน)':'ข้อมูลพิกัดจุดเดียว'}</p>
                             ${queryPoint ? '<p class="text-xs text-slate-600">พิกัดที่ส่งตรวจ: '+escapeHtml(queryPoint.lat)+', '+escapeHtml(queryPoint.lng)+' · ไม่ใช่ผลทั้งแปลง</p>' : ''}
                             ${route.color_evidence_pdf ? '<a class="text-xs underline text-blue-800" href="'+(route.color_evidence_pdf==='/api/v1/legal/pdf/PT_TKL_AMEND_2568#page=1'?'/api/v1/legal/pdf/PT_TKL_AMEND_2568#page=1':'/api/v1/legal/pdf/PT_TKL_AMEND_2565#page=3')+'" target="_blank" rel="noopener noreferrer">เปิดแผนที่และบัญชีสี PDF</a>' : ''}
-                            ${!complete ? '<p class="text-sm text-amber-800 mt-2">'+escapeHtml(result.message || 'ข้อมูลสีหรือหมายเลขไม่ครบ ต้องตรวจสอบ DPT อีกครั้ง')+'</p><a class="text-xs underline text-blue-800" href="https://landuseplan.dpt.go.th/map/" target="_blank" rel="noopener noreferrer">ตรวจสอบเว็บไซต์ DPT</a><p class="text-xs mt-1">หากตรวจสีด้วยตนเองแล้ว ให้เปิด Legal RAG และเลือกแท็บ กรอกผังเอง</p>' : ''}
+                            ${!complete ? '<p class="text-sm text-amber-800 mt-2">'+escapeHtml(result.message || 'ข้อมูลสีหรือหมายเลขไม่ครบ ต้องตรวจสอบ DPT อีกครั้ง')+'</p><a class="text-xs underline text-blue-800" href="https://landuseplan.dpt.go.th/map/" target="_blank" rel="noopener noreferrer">ตรวจสอบเว็บไซต์ DPT</a><p class="text-xs mt-1"><a class="underline text-blue-800" href="https://github.com/sbuachom/measure-land-pathumthani-legal-rag/tree/main/browser_connector" target="_blank" rel="noopener noreferrer">วิธีติดตั้ง Chrome DPT Connector</a></p><p class="text-xs mt-1">หากตรวจสีด้วยตนเองแล้ว ให้เปิด Legal RAG และเลือกแท็บ กรอกผังเอง</p>' : ''}
                         </div>
                         <button class="w-full bg-blue-900 text-white p-3 rounded-lg font-bold" id="planning-legal-rag-btn" ${complete?'':'disabled style="opacity:0.5;cursor:not-allowed"'}>${complete?'ตรวจ PDF กฎหมาย':'รอข้อมูลสีและหมายเลขครบ'}</button>
                         ${complete?'':'<button class="w-full border border-blue-300 rounded-lg p-3 font-semibold" id="planning-preliminary-report-btn">ดูรายงานข้อมูลแปลงเบื้องต้น (ยังไม่ได้ยืนยันผัง)</button><button class="w-full border border-slate-300 rounded-lg p-3 font-semibold" id="planning-manual-rag-btn">กรอกสีและหมายเลขจาก DPT เอง</button>'}
@@ -833,6 +833,7 @@
                         <p class="mt-2 text-xs text-slate-700">ขอบเขตและพื้นที่ที่วัดไว้ยังอยู่ครบ ระบบไม่เดาสีหรือหมายเลขผังเมือง</p>
                     </div>
                     <a class="block text-sm font-semibold text-blue-800 underline" href="https://landuseplan.dpt.go.th/map/" target="_blank" rel="noopener noreferrer">เปิดแผนที่ DPT เพื่อตรวจสีและหมายเลขจริง</a>
+                    <a class="block text-xs font-semibold text-blue-800 underline" href="https://github.com/sbuachom/measure-land-pathumthani-legal-rag/tree/main/browser_connector" target="_blank" rel="noopener noreferrer">ติดตั้ง Chrome DPT Connector (ตรวจอัตโนมัติจากเครื่องคุณ)</a>
                     <button type="button" id="planning-manual-rag-btn" class="w-full rounded-lg bg-blue-900 p-3 font-bold text-white">กรอกผังเอง → Legal RAG</button>
                     <button type="button" id="planning-preliminary-report-btn" class="w-full rounded-lg border border-blue-300 p-3 font-semibold">ดูรายงานข้อมูลแปลงเบื้องต้น (ยังไม่ได้ยืนยันผัง)</button>
                 </div>`;
@@ -881,6 +882,24 @@
             activeDptWait.controller.abort();
         }
 
+        const DPT_CONNECTOR_ID = 'fnaajjlahklehfjipjdlgciopkakcjbd';
+        function connectorMessage(message, signal, maxMs) {
+            const runtime = window.chrome?.runtime;
+            if (!runtime?.sendMessage) return Promise.resolve(null);
+            return new Promise((resolve,reject) => {
+                let done=false;
+                const finish=(err,value)=>{if(done)return;done=true;clearTimeout(timer);signal.removeEventListener('abort',abort);err?reject(err):resolve(value);};
+                const abort=()=>finish(new Error('DPT wait stopped'));
+                const timer=setTimeout(()=>finish(new Error('Chrome Connector timeout')),maxMs);
+                if(signal.aborted){abort();return;}
+                signal.addEventListener('abort',abort,{once:true});
+                try {runtime.sendMessage(DPT_CONNECTOR_ID,message,response=>{
+                    if(runtime.lastError)finish(new Error('Chrome Connector unavailable'));
+                    else finish(null,response);
+                });} catch(err){finish(err);}
+            });
+        }
+
         async function openDptCoordinateSearch({inline = false, signal: externalSignal, onProgress = () => {}} = {}) {
             if (activeDptWait) {if (inline) throw new Error("กำลังตรวจ DPT อยู่ กรุณารอสักครู่"); return;}
             const coord = getCenterCoordinateValues();
@@ -901,15 +920,31 @@
                 if (!inline) window.dispatchEvent(new CustomEvent('land-measure-parcel-changed'));
                 const progress = inline ? onProgress : setPlanningProgress;
                 progress(5, 'กำลังส่งพิกัดไปตรวจสอบ DPT...');
+                const connector = window.chrome?.runtime?.sendMessage ? await connectorMessage({type:'PING_DPT_CONNECTOR'},signal,600).catch(()=>null) : null;
+                if(signal.aborted) throw new Error('DPT wait stopped');
+                const client = connector?.ok===true;
                 const response = await fetch('/open-dpt', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({lat: coord.lat, lng: coord.lng, geometry}),
+                    body: JSON.stringify({lat: coord.lat, lng: coord.lng, geometry,...(client?{transport:'client_browser'}:{})}),
                     signal
                 });
                 const started = await response.json();
                 if (!response.ok || !started.success) throw new Error(started.error || started.message || 'DPT request failed');
-                const result = started.job_id ? await pollPlanningJob(started.job_id, signal, progress) : started;
+                let result;
+                if(client){
+                    if(!started.job_id||!started.client_token||!started.lookup_point)throw new Error('Chrome Connector job unavailable');
+                    progress(20,'กำลังตรวจพิกัดใน Chrome ของคุณ...');
+                    const observation = await connectorMessage({type:'DPT_LOOKUP',lat:started.lookup_point.lat,lng:started.lookup_point.lng},signal,39000);
+                    if(!observation)throw new Error('Chrome Connector did not return a result');
+                    progress(85,'กำลังตรวจรูปแบบสีและหมายเลขจาก DPT...');
+                    const completion=await fetch('/api/v1/dpt-browser/complete/'+encodeURIComponent(started.job_id),{
+                        method:'POST',headers:{'Content-Type':'application/json'},signal,
+                        body:JSON.stringify({token:started.client_token,result:observation})
+                    });
+                    result=await completion.json();
+                    if(!completion.ok)throw new Error('Chrome Connector result rejected');
+                }else result = started.job_id ? await pollPlanningJob(started.job_id, signal, progress) : started;
                 if (revision !== legalParcelRevision) return;
                 if (signal.aborted) throw new Error('DPT wait stopped');
                 if (!result || result.success === false) throw new Error('DPT result failed');

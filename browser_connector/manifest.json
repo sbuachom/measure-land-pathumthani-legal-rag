@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Measure Land \u2013 DPT Connector",
+  "version": "1.0.0",
+  "description": "Run the public DPT coordinate lookup in your browser and relay the visible zoning identity to Measure Land.",
+  "minimum_chrome_version": "102",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqsUJi9d8Nw0YvSCgspaAPapDPW8RxskHBNsMGOXYxg/LpQ93reto4RNsLmVhzTGLNhiFX8EjN9N62CmQ0ZqjlpiqZK2t4MDge+CSYRjIjc9dOwcr5RQN2hxhN4DMM/Vu6y3dgXZfyxY33YGh0TeoQRct/DnsB2B8+KlNiO5E3R7Ny12Sl7PXHNayu9UZ1ptZBGNI92YQjcaR2UCSDKeOo+MDNsEOdg2UF7mLQ/twvV2HD/biwPD42RfS1mgaFjCuc5Vb1cVGDq1mVT9NijIai5rqh8xkjF7wwwYT2W0XPZ4hXcBQSo732c3LrbuoSvm8V9DqmNcI/NS4m7E5CPAS0QIDAQAB",
+  "permissions": [
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://landuseplan.dpt.go.th/map/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "externally_connectable": {
+    "matches": [
+      "https://super-duper-waddle-gx446jv64pw4cvp4w-5173.app.github.dev/*",
+      "http://localhost/*",
+      "http://127.0.0.1/*"
+    ]
+  },
+  "action": {
+    "default_title": "Measure Land \u2013 DPT Connector"
+  }
+}
