@@ -43,7 +43,7 @@ def parse_dpt_appdata(raw):
  if colors:chosen["color"]=next(iter(colors))
  return chosen
 
-def merge_identity(parsed,page):
+def merge_identity(parsed,page,*,allow_legend_candidate=True):
  """Join only compatible API and visible point result. Never infer from code alone."""
  api_code=normalize_code(parsed.get("code"))
  dom_code=normalize_code(page.get("area_text"))
@@ -56,7 +56,20 @@ def merge_identity(parsed,page):
  # Keep reported edition where the equivalent plan title has one.
  if api_plan and dom_plan and plan_id(api_plan)==plan_id(dom_plan) and plan_id(api_plan):
   plan=max((api_plan,dom_plan),key=len)
- result=zoning_identity(plan,dom_code or api_code,parsed.get("color"),parsed.get("landuse_name"),page.get("color"),page.get("landuse_name"))
+ symbol=page.get("symbol") or {}
+ # The swatch belongs to the visible card only if its area code was read too.
+ symbol_color=symbol.get("color") if dom_code else None
+ result=zoning_identity(plan,dom_code or api_code,parsed.get("color"),parsed.get("landuse_name"),page.get("color"),page.get("landuse_name"),symbol_color)
+ if symbol.get("data_url") and dom_code:
+  result["landuse_image_data_url"]=symbol["data_url"]
+  result["routing"]["symbol_source_url"]=symbol.get("source_url")
+  if symbol_color and result["zone_color"]==symbol_color:
+   result["routing"]["color_source"]="DPT usecode symbol (solid color)"
+ # Live point mode never substitutes a historical PDF color for a missing DPT color.
+ if not allow_legend_candidate and str(result["routing"].get("color_source") or "").startswith("PDF"):
+  result["zone_color"]=None
+  result["routing"]["color_source"]=None
+  result["routing"].pop("color_evidence_pdf",None)
  if conflict:result["routing"]["legend_conflict"]=True
  result["routing"]["effective_date_reported"]=page.get("effective_date") or None
  return result

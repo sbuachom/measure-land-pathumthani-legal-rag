@@ -788,11 +788,14 @@
                     <div class="space-y-3">
                         <div class="rounded-2xl border border-blue-200 bg-blue-50 p-4">
                             <div class="text-xs font-bold text-slate-600">สีผังเมือง</div>
-                            <div class="text-xl font-extrabold text-slate-800">${escapeHtml(dpt.zone_color || 'ไม่พบข้อมูล')}</div>
+                            <div class="flex items-center gap-3 mt-1">
+                                ${typeof dpt.landuse_image_data_url==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(dpt.landuse_image_data_url)?'<img src="'+escapeHtml(dpt.landuse_image_data_url)+'" class="w-12 h-12 object-contain border border-white rounded-md" alt="สัญลักษณ์ผังสีจาก DPT">':''}
+                                <div class="text-xl font-extrabold text-slate-800">${escapeHtml(dpt.zone_color || 'ยังไม่ยืนยันชื่อสี')}</div>
+                            </div>
                             <div class="text-xs font-bold text-slate-600 mt-3">หมายเลขบริเวณ</div>
                             <div class="text-xl font-extrabold text-slate-800">${escapeHtml(dpt.zone_code || 'ไม่พบข้อมูล')}</div>
                             <p class="text-xs text-slate-600 mt-2">${route.plan_name ? escapeHtml(route.plan_name) : 'ยังไม่พบชื่อผังเมือง'}</p>
-                            <p class="text-xs text-slate-600 mt-2">${route.color_source?.includes('PDF')?'สีอ้างอิงจากบัญชีสี PDF ของผังที่ตรงกัน (ยังต้องยืนยันฉบับปัจจุบัน)':'ข้อมูลพิกัดจุดเดียว'}</p>
+                            <p class="text-xs text-slate-600 mt-2">${route.color_source?.startsWith('DPT usecode symbol')?'สีอ่านจากสัญลักษณ์ผังสีจริงของ DPT · พิกัดจุดเดียว':route.color_source?.includes('PDF')?'สีอ้างอิงจากบัญชีสี PDF ของผังที่ตรงกัน (ยังต้องยืนยันฉบับปัจจุบัน)':'ข้อมูลพิกัดจุดเดียว'}</p>
                             ${queryPoint ? '<p class="text-xs text-slate-600">พิกัดที่ส่งตรวจ: '+escapeHtml(queryPoint.lat)+', '+escapeHtml(queryPoint.lng)+' · ไม่ใช่ผลทั้งแปลง</p>' : ''}
                             ${route.color_evidence_pdf ? '<a class="text-xs underline text-blue-800" href="'+(route.color_evidence_pdf==='/api/v1/legal/pdf/PT_TKL_AMEND_2568#page=1'?'/api/v1/legal/pdf/PT_TKL_AMEND_2568#page=1':'/api/v1/legal/pdf/PT_TKL_AMEND_2565#page=3')+'" target="_blank" rel="noopener noreferrer">เปิดแผนที่และบัญชีสี PDF</a>' : ''}
                             ${!complete ? '<p class="text-sm text-amber-800 mt-2">'+escapeHtml(result.message || 'ข้อมูลสีหรือหมายเลขไม่ครบ ต้องตรวจสอบ DPT อีกครั้ง')+'</p><a class="text-xs underline text-blue-800" href="https://landuseplan.dpt.go.th/map/" target="_blank" rel="noopener noreferrer">ตรวจสอบเว็บไซต์ DPT</a><p class="text-xs mt-1">หากตรวจสีด้วยตนเองแล้ว ให้เปิด Legal RAG และเลือกแท็บ กรอกผังเอง</p>' : ''}

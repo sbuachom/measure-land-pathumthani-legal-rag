@@ -732,7 +732,7 @@ def get_dpt_appdata_from_network_response(driver, wait_seconds=15):
         "/webservices/api/appdata",
         wait_seconds=wait_seconds,
         validator=is_valid_dpt_appdata,
-        request_predicate=lambda req: bool(req.get("url")) and req.get("method", "").upper() != "OPTIONS",
+        request_predicate=lambda req: str(req.get("url","")).split("?")[0].rstrip("/")==DPT_APPDATA_URL and req.get("method","").upper()=="POST" and isinstance(req.get("payload"),dict) and bool(req["payload"].get("APP_DATA_PROCEDURE")),
     )
     if api_data is None:
         raise Exception("DPT_APPDATA_VALID_RESPONSE_NOT_FOUND")
@@ -787,6 +787,7 @@ def get_dpt_appdata_from_browser(driver):
 
 
 from legal_rag.dpt_identity import parse_dpt_appdata, merge_identity, complete
+from legal_rag.dpt_symbol import decode_dpt_symbol, is_dpt_usecode_url
 
 def extract_dpt_page_summary(driver, wait_seconds=10):
     """Read the human-facing DPT summary without depending on Angular IDs."""
@@ -815,9 +816,34 @@ def extract_dpt_page_summary(driver, wait_seconds=10):
                     .map(textOf)
                     .find(text => text.includes('ประกาศบังคับใช้')) || '';
 
-                const landuseName = all('span.head, div.head, .landuse-name')
-                    .map(textOf)
-                    .find(text=>text.includes('ที่ดินประเภท') || text.includes('สี')) || '';
+                const officialIcons = all('img').filter(img => {
+                    try {
+                        const u = new URL(img.currentSrc || img.src);
+                        return u.protocol === 'https:' && u.hostname === 'landuseplan.dpt.go.th' &&
+                            u.pathname.startsWith('/files/images/usecode/') && img.complete && img.naturalWidth > 0;
+                    } catch { return false; }
+                });
+                const icon = officialIcons.length === 1 ? officialIcons[0] : null;
+                // Original app uses span.head, which may be just "ชุมชน".
+                // Prefer the nearest result-card heading over unrelated sidebar text.
+                let scope = icon?.parentElement;
+                for (let n=0;scope && n<7;n++,scope=scope.parentElement) {
+                    if (scope.querySelector('span.head') && scope.querySelector('span.text')) break;
+                }
+                const ownHead = scope ? Array.from(scope.querySelectorAll('span.head')).filter(el=>el.getClientRects().length).map(textOf).find(Boolean) : '';
+                const landuseName = ownHead || all('span.head, div.head, .landuse-name').map(textOf).find(text=>text.includes('ที่ดินประเภท') || text.includes('สี')) || '';
+                const iconURL = icon ? icon.currentSrc || icon.src : '';
+                let symbolData = '';
+                // Read the rendered original asset; do not request a guessed color file.
+                // Canvas access is same-origin and will fail closed if the browser forbids it.
+                if(icon && icon.naturalWidth<=512 && icon.naturalHeight<=512) {
+                    try {
+                        const c=document.createElement('canvas');
+                        c.width=icon.naturalWidth;c.height=icon.naturalHeight;
+                        c.getContext('2d').drawImage(icon,0,0);
+                        symbolData=c.toDataURL('image/png');
+                    } catch {}
+                }
 
                 const areas = all('span.text, div.text, p, span, div')
                     .map(textOf)
@@ -832,6 +858,9 @@ def extract_dpt_page_summary(driver, wait_seconds=10):
                     effective_date: effectiveDate,
                     landuse_name: landuseName,
                     area_text: areaText,
+                    color: icon ? clean(icon.getAttribute('alt') || icon.getAttribute('title')) : '',
+                    symbol_url: iconURL,
+                    symbol_data: symbolData
                 };
                 """
             ) or {}
@@ -843,10 +872,17 @@ def extract_dpt_page_summary(driver, wait_seconds=10):
             summary.get("plan_name")
             and summary.get("landuse_name")
             and summary.get("area_text")
+            and (summary.get("symbol_data") or summary.get("color"))
         ):
             break
         time.sleep(0.25)
 
+    url=summary.pop("symbol_url","")
+    data=summary.pop("symbol_data","")
+    # Keep only official same-result symbol evidence. If canvas was denied,
+    # don't bypass it or fetch with borrowed session tokens.
+    if summary.get("area_text") and is_dpt_usecode_url(url):
+        summary["symbol"]=decode_dpt_symbol(data,url)
     return summary
 
 
@@ -894,10 +930,11 @@ def run_case_1_dpt(driver, wait, lat, lng, job_id):
             parsed = parse_dpt_appdata(api_data)
         except Exception as api_error:
             print("DPT appdata error:", str(api_error))
-    # Firefox uses the visible DPT result and the plan-specific PDF legend;
-    # it does not replay private APIs or disable browser security.
+    # Firefox reads the same official DPT use-code image/area as the original
+    # app. Chrome also observes the corresponding appdata response. Neither
+    # browser replays a denied API or substitutes a historical color.
     update_job(job_id, 70, "กำลังตรวจสอบความสอดคล้องของสีและหมายเลขบริเวณ")
-    identity = merge_identity(parsed, page)
+    identity = merge_identity(parsed, page, allow_legend_candidate=False)
     found = complete(identity)
     message = ("พบสีและหมายเลขบริเวณ" if found else
                "DPT พบหมายเลข แต่ยังยืนยันสีไม่ได้ โปรดตรวจชื่อผังและสีใน DPT" if identity["zone_code"] else

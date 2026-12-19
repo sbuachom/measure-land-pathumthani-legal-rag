@@ -95,7 +95,11 @@ def point_context(job,job_input,polygon_hash,geometry):
     if result.get('provider')!='dpt' or result.get('case')!='CASE_1_DPT' or not result.get('found'):return None
     dpt=result.get('dpt') or {}
     if not dpt.get('zone_code') or not dpt.get('zone_color') or dpt.get('routing',{}).get('legend_conflict'):return None
-    return {'zone_color':dpt['zone_color'],'zone_code':dpt['zone_code'],'routing':dpt.get('routing',{}),'source':DPT_SOURCE,'point':job_input.get('point')}
+    ctx={'zone_color':dpt['zone_color'],'zone_code':dpt['zone_code'],'routing':dpt.get('routing',{}),'source':DPT_SOURCE,'point':job_input.get('point')}
+    image=dpt.get('landuse_image_data_url')
+    if isinstance(image,str) and image.startswith('data:image/png;base64,') and len(image)<=512*1024:
+        ctx['landuse_image_data_url']=image
+    return ctx
 
 PDF_CASES={
     'province-pink':{'plan':'ผังเมืองรวมจังหวัดปทุมธานี พ.ศ. 2558','code':'1.1','area_m2':16000,'description':'สีชมพู · ตัวอย่างผังจังหวัด'},

@@ -178,3 +178,7 @@ Tests: `python -m unittest discover -s tests -p "test_*.py" -v`, `npm run build`
 ### Direct DPT and WebGL2 (Codespaces)
 
 The Esri DPT map requires WebGL2. Codespaces uses Firefox ESR with software-rendered Mesa on an Xvfb display; run `bash codespaces.sh setup` then `bash codespaces.sh start`. Chromium remains available on a compatible desktop. DPT still depends on the external service and network. Never treat a timeout, rendering error, or empty response as a zoning identity. The DPT point result does not establish whole-parcel coverage.
+
+### Direct DPT symbol extraction (restored November 2026 approach)
+
+The uploaded original Land Measure app displayed the official use-code image at `/files/images/usecode/` together with the area number (`NAME`, `บริเวณ`). The default DPT workflow now reads the actual visible same-result symbol and exact area number, preserving the original PNG in the result and Legal RAG report. Clear solid icons are conservatively named; patterned/ambiguous icons require an explicit DPT color. Live lookups do not fabricate color from code or substitute GIS/database or historical PDF legends. Chrome can additionally observe the coordinate search appdata response using the original APP_DATA_PROCEDURE request filter. Firefox uses the same visible result. No denied request is replayed. An external DPT connection remains necessary.
