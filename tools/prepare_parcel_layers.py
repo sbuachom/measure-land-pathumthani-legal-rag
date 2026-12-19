@@ -6,10 +6,14 @@ parser.add_argument('input',type=pathlib.Path)
 parser.add_argument('output',type=pathlib.Path)
 args=parser.parse_args(); ROOT=args.input; OUT=args.output; OUT.mkdir(parents=True,exist_ok=True)
 NAMES={
- 'สำนักงานที่ดินจังหวัดปทุมธานี':'pt-main','สำนักงานที่ดินจังหวัดปทุมธานี สาขาคลองหลวง':'pt-klongluang','สำนักงานที่ดินจังหวัดปทุมธานี สาขาลำลูกกา':'pt-lamlukka',
+ 'สำนักงานที่ดินจังหวัดปทุมธานี':'pt-main','สำนักงานที่ดินจังหวัดปทุมธานี สาขาคลองหลวง':'pt-klongluang','สำนักงานที่ดินจังหวัดปทุมธานี สาขาลำลูกกา':'pt-lamlukka','สำนักงานที่ดินจังหวัดปทุมธานี สาขาธัญบุรี':'pt-thanyaburi',
  'สำนักงานที่ดินจังหวัดนนทบุรี':'nb-main','สำนักงานที่ดินจังหวัดนนทบุรี สาขาปากเกร็ด':'nb-pakkret','สำนักงานที่ดินจังหวัดนนทบุรี สาขาบางใหญ่':'nb-bangyai','สำนักงานที่ดินจังหวัดนนทบุรี สาขาบางบัวทอง':'nb-bangbuathong',
  'สำนักงานที่ดินจังหวัดสมุทรปราการ':'sp-main','สำนักงานที่ดินจังหวัดสมุทรปราการ สาขาบางพลี':'sp-bangphli','สำนักงานที่ดินจังหวัดสมุทรปราการ สาขาพระประแดง':'sp-phrapradaeng','สำนักงานที่ดินจังหวัดสมุทรปราการ สาขาพระสมุทรเจดีย์':'sp-phrasamutchedi',
- 'สำนักงานที่ดินจังหวัดสมุทรสาคร':'sk-main','สำนักงานที่ดินจังหวัดสมุทรสาคร สาขากระทุ่มแบน':'sk-krathumbaen'}
+ 'สำนักงานที่ดินจังหวัดสมุทรสาคร':'sk-main','สำนักงานที่ดินจังหวัดสมุทรสาคร สาขากระทุ่มแบน':'sk-krathumbaen','สำนักงานที่ดินจังหวัดสมุทรสาคร สาขาบ้านแพ้ว':'sk-banphaeo'}
+OFFICIAL_SOURCES={
+ 'pt-thanyaburi': 'https://data.go.th/dataset/5db43127-3d7c-45e5-ac34-20e5a96a514b/resource/95bb8151-372b-4172-93ce-cf59e243172e/download/x-.rar',
+ 'sk-banphaeo': 'https://data.go.th/dataset/d3ed37cd-07f5-45a7-9786-11470889fdce/resource/bd4d1972-9dfc-4b2b-97e4-b71f1ec82dca/download/x-.rar',
+}
 SC=(99.5,12.5,102.0,15.0)
 from parcel_transform import TRANSFORM_ID, SOURCE_GUIDANCE, transform_pipeline
 
@@ -75,6 +79,8 @@ def build(p,slug):
   obj={'id':slug,'source_label':p.stem,'count':n,'source_count':count,'excluded_count':count-n,
        'bounds':bounds,'source_layers':layers,'source_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),
        'datum_operation':TRANSFORM_ID,'file':gpkg.name,'archive':gz.name,'file_sha256':hashlib.sha256(gpkg.read_bytes()).hexdigest()}
+  if slug in OFFICIAL_SOURCES:
+   obj.update(source_url=OFFICIAL_SOURCES[slug], source_agency='Department of Lands', catalog_resource_updated='2021-04-27')
   meta.write_text(json.dumps(obj,ensure_ascii=False,indent=2))
   print(slug,'features',n,'excluded',count-n,'gzip MB',round(gz.stat().st_size/1e6,1),'secs',round(time.monotonic()-start,1),flush=True)
   return obj
