@@ -182,3 +182,15 @@ The Esri DPT map requires WebGL2. Codespaces uses Firefox ESR with software-rend
 ### Direct DPT symbol extraction (restored November 2026 approach)
 
 The uploaded original Land Measure app displayed the official use-code image at `/files/images/usecode/` together with the area number (`NAME`, `บริเวณ`). The default DPT workflow now reads the actual visible same-result symbol and exact area number, preserving the original PNG in the result and Legal RAG report. Clear solid icons are conservatively named; patterned/ambiguous icons require an explicit DPT color. Live lookups do not fabricate color from code or substitute GIS/database or historical PDF legends. Chrome can additionally observe the coordinate search appdata response using the original APP_DATA_PROCEDURE request filter. Firefox uses the same visible result. No denied request is replayed. An external DPT connection remains necessary.
+
+
+## Interactive Site Planner (concept design)
+
+After drawing a valid single-ring polygon and running Legal RAG, open **ทดลองจัดผังบ้านจัดสรร 2D / 3D** below the development summary. The planner is lazy-loaded and uses no WebGL or additional 3D packages. The 2D grid uses local metric coordinates; lots and connected internal road rectangles are checked against the drawn boundary and the user-selected margin. It does not determine legal permission or public road access. If the RAG flags a prohibition candidate, starting the planner is disabled. The plan remains preliminary when zoning data are missing or point-only.
+
+- Adjust lot width/depth, assumed internal road width, border buffer, rotation, offsets and illustrative park target. Drag the empty plan area to shift the grid. Click a plot to cycle sale → park → reserve → sale. Automatic orientation tries a small set of alignments (not a global optimizer).
+- The displayed count, saleable area, roads, parks and remaining space are calculated from placed rectangles, not a presumed percentage or statutory maximum. Park target is a design assumption (% of total area); it does not substitute for the statutory park-area formula or road/turning/access requirements. The map polygons are not a cadastral survey.
+- Save up to three comparison scenarios per RAG result or export WGS84 GeoJSON. The optional 3D massing view is an illustrative orthographic projection with fixed visual height; no detailed buildings or structural design. It has an independent camera rotation. The planner is reset on a new RAG result or when its input changes.
+- Performance bound: up to 600 plots / bounded candidate checks; larger or irregular sites may need manual subdivision or a different planning algorithm. Holes and self-intersecting polygons are rejected. There is no road access, emergency turning, drainage, infrastructure or legal subdivision certification.
+
+Testing: `node --test tests/site_planner.test.mjs`. Optional full local browser integration (uses a synthetic drawn polygon and real local RAG, no live DPT): start Flask and Vite, install Playwright and Chromium, then `CHROMIUM_PATH=/path/to/chromium python tests/ui_site_planner.py`.
