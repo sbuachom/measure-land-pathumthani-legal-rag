@@ -132,7 +132,7 @@ export default function App() {
 <button className="bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200 rounded-lg px-3 py-2 transition-colors" onClick={() => window.refreshCurrentMapTiles()} title="รีเฟรชแผนที่ปัจจุบัน">
 <i className="fas fa-sync-alt"></i>
 </button>
-<input className="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 block p-2.5 transition-all outline-none" id="searchInput" placeholder="Search location..." type="text"/>
+<input className="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 block p-2.5 transition-all outline-none" id="searchInput" placeholder="สถานที่ หรือ Lat, Long" type="text"/>
 <button className="bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-sm px-4 py-2 transition-colors" onClick={() => window.searchLocation()}>
 <i className="fas fa-search"></i>
 </button>
@@ -174,7 +174,7 @@ export default function App() {
 
 <div className="col-span-2 space-y-1">
 <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1">
-<i className="fas fa-location-dot text-red-500"></i> พิกัดจุดกึ่งกลางที่ดิน (Center Coordinate)
+<i className="fas fa-location-dot text-red-500"></i> พิกัดกึ่งกลางแปลงที่เลือก (ไม่ใช่หมุดค้นหา)
                         </label>
 <div className="grid grid-cols-2 gap-2">
 <input className="w-full bg-red-50 border border-red-200 text-gray-800 text-sm font-semibold rounded-lg block p-2.5 outline-none" id="center-lat" placeholder="Latitude" readOnly type="text"/>

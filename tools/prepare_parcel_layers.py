@@ -1,6 +1,6 @@
 import argparse, pathlib, tempfile, libarchive, shapefile, subprocess, sqlite3, hashlib, gzip, shutil, json, time
 from pyproj import CRS, Transformer
-from pyproj.transformer import TransformerGroup
+
 parser=argparse.ArgumentParser(description='Convert supplied land office RAR shapefiles to geometry-only WGS84 GeoPackages')
 parser.add_argument('input',type=pathlib.Path)
 parser.add_argument('output',type=pathlib.Path)
@@ -11,12 +11,14 @@ NAMES={
  'สำนักงานที่ดินจังหวัดสมุทรปราการ':'sp-main','สำนักงานที่ดินจังหวัดสมุทรปราการ สาขาบางพลี':'sp-bangphli','สำนักงานที่ดินจังหวัดสมุทรปราการ สาขาพระประแดง':'sp-phrapradaeng','สำนักงานที่ดินจังหวัดสมุทรปราการ สาขาพระสมุทรเจดีย์':'sp-phrasamutchedi',
  'สำนักงานที่ดินจังหวัดสมุทรสาคร':'sk-main','สำนักงานที่ดินจังหวัดสมุทรสาคร สาขากระทุ่มแบน':'sk-krathumbaen'}
 SC=(99.5,12.5,102.0,15.0)
+from parcel_transform import TRANSFORM_ID, SOURCE_GUIDANCE, transform_pipeline
+
 def build(p,slug):
  start=time.monotonic()
  gz=OUT/(slug+'.gpkg.gz'); meta=OUT/(slug+'.json')
  if meta.exists() and gz.exists() and p.is_file():
   existing=json.loads(meta.read_text());
-  if existing.get('source_sha256')==hashlib.sha256(p.read_bytes()).hexdigest():
+  if existing.get('source_sha256')==hashlib.sha256(p.read_bytes()).hexdigest() and existing.get('datum_operation')==TRANSFORM_ID:
    print('SKIP existing',slug,flush=True);return existing
  with tempfile.TemporaryDirectory() as d:
   tmp=pathlib.Path(d)
@@ -32,20 +34,25 @@ def build(p,slug):
    r=shapefile.Reader(shp=str(shp),shx=str(shx))
    crs=CRS.from_wkt(prj.read_text()); epsg=crs.to_epsg()
    if epsg not in (24047,24048):raise RuntimeError((prj.name,'unexpected CRS',epsg))
-   trans=TransformerGroup(crs,CRS.from_epsg(4326),always_xy=True).transformers[0]
-   extent=trans.transform_bounds(*r.bbox,densify_pts=21)
+   pipeline=transform_pipeline(epsg); trans=Transformer.from_pipeline(pipeline)
+   # A bare PROJ pipeline does not carry target CRS metadata for transform_bounds.
+   # Transform sampled bounding-box edges explicitly as longitude/latitude.
+   x0,y0,x1,y1=r.bbox
+   xy=[(x0+(x1-x0)*i/21,y) for i in range(22) for y in (y0,y1)]+[(x,y0+(y1-y0)*i/21) for i in range(22) for x in (x0,x1)]
+   xs,ys=trans.transform(*zip(*xy))
+   extent=(min(xs),min(ys),max(xs),max(ys))
    import math
    reported_extent=[x if math.isfinite(x) else None for x in extent]
    n=len(r); count+=n
-   rec={'crs':f'EPSG:{epsg}','source_count':n,'extent_wgs84':reported_extent,'transform_accuracy_m':trans.accuracy}
+   rec={'crs':f'EPSG:{epsg}','source_count':n,'extent_wgs84':reported_extent,'datum_operation':TRANSFORM_ID,'transform_accuracy_m':5.0}
    if epsg==24048 and all(-180<=x<=180 for x in extent) and (extent[2]<SC[0] or extent[0]>SC[2] or extent[3]<SC[1] or extent[1]>SC[3]):
     rec['excluded_whole_layer']=True;layers.append(rec);continue
    # Only shape, index, projection extracted; no DBF was ever read.
    existing=gpkg.exists()
-   cmd=['ogr2ogr','-f','GPKG','-s_srs',f'EPSG:{epsg}','-t_srs','EPSG:4326','-spat_srs','EPSG:4326','-spat',*[str(x) for x in SC],
-        '-nln','parcels','-nlt','PROMOTE_TO_MULTI','-select','','-skipfailures']
+   cmd=['ogr2ogr','-f','GPKG','-s_srs',f'EPSG:{epsg}','-t_srs','EPSG:4326','-ct',pipeline+' +step +proj=axisswap +order=2,1','-spat_srs','EPSG:4326','-spat',*[str(x) for x in SC],
+        '-nln','parcels','-nlt','PROMOTE_TO_MULTI','-skipfailures']
    if existing:cmd+=['-update','-append']
-   else:cmd+=['-lco','SPATIAL_INDEX=YES']
+   else:cmd+=['-select','','-lco','SPATIAL_INDEX=YES']
    cmd += [str(gpkg),str(shp)]
    rr=subprocess.run(cmd,capture_output=True,text=True)
    if rr.returncode:raise RuntimeError(rr.stderr[-3000:])
@@ -67,7 +74,7 @@ def build(p,slug):
   with gpkg.open('rb') as a,gzip.open(gz,'wb',compresslevel=5) as b:shutil.copyfileobj(a,b)
   obj={'id':slug,'source_label':p.stem,'count':n,'source_count':count,'excluded_count':count-n,
        'bounds':bounds,'source_layers':layers,'source_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),
-       'file':gpkg.name,'archive':gz.name,'file_sha256':hashlib.sha256(gpkg.read_bytes()).hexdigest()}
+       'datum_operation':TRANSFORM_ID,'file':gpkg.name,'archive':gz.name,'file_sha256':hashlib.sha256(gpkg.read_bytes()).hexdigest()}
   meta.write_text(json.dumps(obj,ensure_ascii=False,indent=2))
   print(slug,'features',n,'excluded',count-n,'gzip MB',round(gz.stat().st_size/1e6,1),'secs',round(time.monotonic()-start,1),flush=True)
   return obj
@@ -75,5 +82,5 @@ results=[]
 for name,slug in NAMES.items():
  try:results.append(build(ROOT/(name+'.rar'),slug))
  except Exception as e:print('ERROR',slug,str(e),flush=True)
-(OUT/'parcel-manifest.json').write_text(json.dumps({'data_kind':'user_supplied_parcel_boundary_geometry_only','crs':'EPSG:4326','layers':results},ensure_ascii=False,indent=2))
+(OUT/'parcel-manifest.json').write_text(json.dumps({'data_kind':'user_supplied_parcel_boundary_geometry_only','crs':'EPSG:4326','datum_operation':TRANSFORM_ID,'datum_source':SOURCE_GUIDANCE,'layers':results},ensure_ascii=False,indent=2))
 print('Total features',sum(x['count'] for x in results),'layers',len(results),flush=True)

@@ -29,7 +29,8 @@ def layers():
 def status():
     available=layers()
     return {'ready':bool(available),'count':sum(x['count'] for x,p in available),
-            'layers':[{'id':x['id'],'source_label':x['source_label'],'count':x['count'],'excluded_count':x.get('excluded_count',0),'bounds':x['bounds']} for x,p in available],
+            'layers':[{'id':x['id'],'source_label':x['source_label'],'count':x['count'],'excluded_count':x.get('excluded_count',0),'bounds':x['bounds'],'datum_operation':x.get('datum_operation')} for x,p in available],
+            'datum_operation': ('EPSG:1304' if available and all(x.get('datum_operation')=='EPSG:1304' for x,p in available) else None),
             'warning':'ขอบเขตแปลงจากไฟล์ที่ผู้ใช้นำเข้า · ไม่ใช่ผังเมืองหรือหลักฐานกรรมสิทธิ์'}
 
 def open_db(path):
@@ -64,7 +65,7 @@ def viewport(west,south,east,north):
                     if not g.intersects(region):continue
                 except (ValueError,GEOSException):continue
                 if len(features)>=LIMIT:truncated=True;break
-                features.append({'type':'Feature','id':l['id']+':'+str(fid),'properties':{'source_label':l['source_label']},'geometry':mapping(g)})
+                features.append({'type':'Feature','id':l['id']+':'+str(fid),'properties':{'source_label':l['source_label'], **({'datum_operation':l['datum_operation']} if l.get('datum_operation') else {})},'geometry':mapping(g)})
             if truncated:break
     return {'type':'FeatureCollection','features':features,'truncated':truncated,'zoom_required':False,
             'warning':'ข้อมูลขอบเขตที่ดินจากผู้ใช้; ไม่ใช่การรับรองกรรมสิทธิ์หรือผังสี'}

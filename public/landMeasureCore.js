@@ -112,7 +112,7 @@
                 const desc=document.createElement('p');desc.textContent=feature.properties?.source_label||'ข้อมูลที่ผู้ใช้นำเข้า';node.appendChild(desc);
                 const area=document.createElement('p');area.textContent=turf.area(feature).toLocaleString('en-US',{maximumFractionDigits:2})+' ตร.ม. (ประมาณ)';node.appendChild(area);
                 const btn=document.createElement('button');btn.type='button';btn.textContent='เลือกแปลงนี้';btn.className='bg-blue-900 text-white rounded-md px-3 py-2 font-bold';btn.onclick=()=>chooseParcel(feature.geometry,desc.textContent);node.appendChild(btn);
-                const note=document.createElement('p');note.textContent='แนวเขตจากไฟล์ผู้ใช้ ไม่ใช่หลักฐานกรรมสิทธิ์หรือผังสี';note.style.fontSize='10px';node.appendChild(note);
+                const note=document.createElement('p');note.textContent=(feature.properties?.datum_operation ? 'Datum '+feature.properties.datum_operation+' · ' : 'Datum ยังไม่ยืนยัน · ')+'แนวเขตจากไฟล์ผู้ใช้ ไม่ใช่หลักฐานกรรมสิทธิ์หรือผังสี';note.style.fontSize='10px';node.appendChild(note);
                 L.popup().setLatLng(e.latlng).setContent(node).openOn(map);
             });
         }
@@ -1046,6 +1046,7 @@
 
             navigator.geolocation.getCurrentPosition(
                 (position) => {
+                    if (isAuto && explicitMapNavigation) return;
                     const lat = position.coords.latitude;
                     const lng = position.coords.longitude;
                     const accuracy = Math.round(position.coords.accuracy || 0);
@@ -1102,58 +1103,66 @@
             showMessage("รีเฟรชแผนที่ปัจจุบันแล้ว");
         }
 
-        // Search Location Function (Free Geocoding via Nominatim OpenStreetMap)
+        // Coordinate searches are WGS84 latitude, longitude, not address geocoding.
+        // A numeric pair must never be sent to an address search service.
+        let searchSequence = 0;
+        let explicitMapNavigation = false;
+        function parseCoordinateQuery(query) {
+            const number = '[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)';
+            const match = query.match(new RegExp('^\\s*(' + number + ')\\s*(?:,|;|\\s+)\\s*(' + number + ')\\s*$'));
+            if (!match) return null;
+            const lat = Number(match[1]), lon = Number(match[2]);
+            return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? {lat, lon} : {invalid: true};
+        }
+
+        function showSearchLocation(lat, lon, shortName, displayName, direct = false) {
+            if (searchLocationMarker) map.removeLayer(searchLocationMarker);
+            // The marker itself uses the exact numeric pair, including all input precision.
+            // Do not allow the popup to pan the map away from the requested coordinates.
+            map.setView([lat, lon], direct ? 19 : 17, {animate: false});
+            searchLocationMarker = L.marker([lat, lon], {title: shortName}).addTo(map);
+            searchLocationMarker.bindPopup(`
+                <div style="min-width:180px">
+                    <strong>${escapeHtml(shortName)}</strong><br>
+                    <span style="font-size:12px;color:#666;">${escapeHtml(displayName)}</span><br>
+                    <span style="font-size:12px;color:#2563eb;">Lat: ${lat.toFixed(6)}, Lng: ${lon.toFixed(6)}</span>
+                </div>`, {autoPan: false}).openPopup();
+            showMessage(direct ? 'ปักหมุดตรงพิกัด WGS84 ที่กรอกแล้ว' : `Found: ${shortName}`);
+        }
+
         async function searchLocation() {
             const query = document.getElementById('searchInput').value.trim();
             if (!query) {
-                showMessage("Please enter a location to search.");
+                showMessage("กรอกชื่อสถานที่ หรือพิกัด Latitude, Longitude");
                 return;
             }
-
+            explicitMapNavigation = true;
+            const sequence = ++searchSequence;
+            const coordinates = parseCoordinateQuery(query);
+            if (coordinates) {
+                if (coordinates.invalid) {
+                    showMessage('พิกัดไม่ถูกต้อง: กรอก Latitude (-90 ถึง 90), Longitude (-180 ถึง 180)');
+                    return;
+                }
+                showSearchLocation(coordinates.lat, coordinates.lon, 'พิกัดที่ค้นหา', 'WGS84 · พิกัดที่กรอกโดยตรง (ไม่ผ่านการค้นหาชื่อสถานที่)', true);
+                return;
+            }
             showMessage("Searching...");
-
             try {
-                // Fetch data from Nominatim API
                 const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
+                if (!response.ok) throw new Error('Geocoding request failed');
                 const data = await response.json();
-
+                if (sequence !== searchSequence) return;
                 if (data && data.length > 0) {
-                    const lat = parseFloat(data[0].lat);
-                    const lon = parseFloat(data[0].lon);
+                    const lat = Number(data[0].lat), lon = Number(data[0].lon);
+                    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat)>90 || Math.abs(lon)>180) throw new Error('Invalid geocoding result');
                     const displayName = data[0].display_name || query;
-                    const shortName = displayName.split(',')[0];
-
-                    // Fly to location
-                    map.flyTo([lat, lon], 17, {
-                        animate: true,
-                        duration: 1.5
-                    });
-
-                    // Add / replace searched location marker
-                    if (searchLocationMarker) {
-                        map.removeLayer(searchLocationMarker);
-                        searchLocationMarker = null;
-                    }
-
-                    searchLocationMarker = L.marker([lat, lon], {
-                        title: shortName
-                    }).addTo(map);
-
-                    searchLocationMarker
-                        .bindPopup(`
-                            <div style="min-width:180px">
-                                <strong>${escapeHtml(shortName)}</strong><br>
-                                <span style="font-size:12px;color:#666;">${escapeHtml(displayName)}</span><br>
-                                <span style="font-size:12px;color:#2563eb;">Lat: ${lat.toFixed(6)}, Lng: ${lon.toFixed(6)}</span>
-                            </div>
-                        `)
-                        .openPopup();
-
-                    showMessage(`Found: ${shortName}`);
+                    showSearchLocation(lat, lon, displayName.split(',')[0], displayName);
                 } else {
                     showMessage("Location not found. Try a different term.");
                 }
             } catch (error) {
+                if (sequence !== searchSequence) return;
                 console.error("Search error:", error);
                 showMessage("Error searching location. Check your internet connection.");
             }
