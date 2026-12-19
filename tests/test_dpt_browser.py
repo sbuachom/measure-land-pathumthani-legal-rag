@@ -25,3 +25,23 @@ class DptBrowserTests(unittest.TestCase):
             self.assertTrue(dpt.point_in_polygon(r.json["lookup_point"],geom))
             args=thread.call_args.kwargs["args"]
             self.assertEqual((args[1],args[2]),(r.json["lookup_point"]["lat"],r.json["lookup_point"]["lng"]))
+
+    @patch("selenium_dpt_server.run_case_3_bma")
+    @patch("selenium_dpt_server.update_job")
+    @patch("selenium_dpt_server.run_case_1_dpt")
+    @patch("selenium_dpt_server.create_dpt_browser")
+    def test_pathum_timeout_never_routes_to_bangkok(self, browser, run, update, bma):
+        run.side_effect=dpt.TimeoutException("search menu timeout")
+        dpt.process_landuse_check("test-pathum",13.972946,100.616011)
+        bma.assert_not_called()
+        result=update.call_args.kwargs["result"]
+        self.assertEqual(result["case"],"CASE_1_DPT_TIMEOUT")
+        self.assertIsNone(result["dpt"]["zone_color"])
+        self.assertIsNone(result["dpt"]["zone_code"])
+
+    @patch("selenium_dpt_server.run_case_3_bma")
+    def test_missing_dpt_not_bangkok(self,bma):
+        result=dpt.run_case_2_fallback(MagicMock(),MagicMock(),13.972946,100.616011,"test")
+        bma.assert_not_called()
+        self.assertFalse(result["found"])
+        self.assertEqual(result["provider"],"dpt")

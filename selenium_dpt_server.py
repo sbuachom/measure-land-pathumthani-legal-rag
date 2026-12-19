@@ -9,6 +9,7 @@ from selenium.webdriver.firefox.options import Options as FirefoxOptions
 from selenium.webdriver.firefox.service import Service as FirefoxService
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import TimeoutException
 
 from webdriver_manager.chrome import ChromeDriverManager
 
@@ -287,12 +288,8 @@ def is_dpt_bangkok_alert(driver):
         if "กรุงเทพมหานคร" in text and "โปรดคลิก" in text:
             return True
 
-    # Fallback to body only for the strongest phrase, never generic Bangkok words.
-    try:
-        body_text = driver.find_element(By.TAG_NAME, "body").text or ""
-        return any(phrase.lower() in body_text.lower() for phrase in strong_phrases)
-    except Exception:
-        return False
+    # Require a visible result alert. Static help/footer text is not location evidence.
+    return False
 
 
 def is_dpt_no_result(driver):
@@ -1320,22 +1317,12 @@ def empty_dpt_result(case_name, message):
 
 
 def run_case_2_fallback(driver, wait, lat, lng, job_id):
-    # BMA is a Bangkok-only source. Never route arbitrary DPT failures from
-    # other provinces into the Bangkok system.
-    if not is_probably_bangkok_coordinate(lat, lng):
-        return empty_dpt_result(
-            "CASE_2_DPT_NO_RESULT",
-            "DPT ไม่พบข้อมูลสำหรับพิกัดนี้ และพิกัดไม่ได้อยู่ในขอบเขต fallback กรุงเทพมหานคร",
-        )
-
-    update_job(job_id, 62, "Case 2/3: DPT ไม่พบข้อมูล และพิกัดอาจอยู่ในกรุงเทพฯ จึงตรวจสอบ BMA...")
-    result = run_case_3_bma(driver, wait, lat, lng, job_id)
-    result["case"] = "CASE_2_BANGKOK_FALLBACK"
-    result["message"] = "DPT ไม่พบข้อมูล จึงตรวจสอบซ้ำด้วยระบบผังเมืองกรุงเทพมหานคร"
-    result["provider"] = "bma"
-    result["source"] = "BMA"
-    result["commandments"] = result.get("commands", [])
-    return result
+    # A bounding box is not administrative-boundary evidence. For example,
+    # Rangsit in Pathum Thani also lies inside the old Bangkok bounding box.
+    return empty_dpt_result(
+        "CASE_2_DPT_NO_RESULT",
+        "DPT ไม่พบข้อมูลสีและหมายเลขบริเวณสำหรับพิกัดนี้",
+    )
 
 
 def create_dpt_browser():
@@ -1418,21 +1405,15 @@ def process_landuse_check(job_id, lat, lng):
             print("DPT unexpected error:", repr(dpt_error))
             traceback.print_exc()
 
-            # Generic DPT errors are not proof that the point is in Bangkok.
-            # Only try BMA when the coordinate itself plausibly belongs there.
-            if is_probably_bangkok_coordinate(lat, lng):
-                try:
-                    result = run_case_3_bma(driver, wait, lat, lng, job_id)
-                    result["case"] = "CASE_2_DPT_ERROR_BANGKOK_FALLBACK"
-                    result["message"] = "DPT เกิดข้อผิดพลาด จึงตรวจสอบซ้ำด้วย BMA สำหรับพิกัดกรุงเทพฯ"
-                    update_job(job_id, 100, result["message"], result=result)
-                    return
-                except Exception as bma_error:
-                    traceback.print_exc()
-                    raise RuntimeError(
-                        f"DPT_FAILED: {dpt_error}; BMA_FALLBACK_FAILED: {bma_error}"
-                    ) from bma_error
-
+            # A timeout/driver error does not establish Bangkok jurisdiction.
+            # Do not query BMA unless DPT produced an explicit visible alert.
+            if isinstance(dpt_error, TimeoutException):
+                result = empty_dpt_result(
+                    "CASE_1_DPT_TIMEOUT",
+                    "DPT ไม่ตอบกลับหรือเมนูค้นหาไม่พร้อมใช้งานภายในเวลาที่กำหนด กรุณาตรวจจากแหล่งข้อมูลผังเมืองที่ยืนยันได้",
+                )
+                update_job(job_id, 100, result["message"], result=result)
+                return
             raise RuntimeError(f"DPT_FAILED: {dpt_error}") from dpt_error
 
     except Exception as exc:

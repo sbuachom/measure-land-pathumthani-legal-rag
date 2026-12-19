@@ -95,7 +95,7 @@ export default function GisPanel({onClose,onLegal,onManual}){
   <details><summary>รายละเอียดแหล่งข้อมูลและพื้นที่ทับซ้อน</summary><GisOverlayReport overlay={result}/></details>
  </section>}
  {result?.zones?.length>0&&<button className="legal-run" onClick={()=>onLegal({mode:mode==='demo'?'gis_demo':mode==='import'?'gis_import':'gis',gisDemoCase:demoCase,gisLookupId:result.lookup_id})}>สรุปศักยภาพที่ดินตามโซน</button>}
- {mode==='actual'&&!busy&&ctx.geometry&&!readyPoint&&!result?.zones?.length&&(error||point)&&<button className="legal-secondary" onClick={()=>onLegal({mode:'actual'})}>ดูรายงานข้อมูลแปลงเบื้องต้น (ยังไม่ได้ยืนยันผัง)</button>}
+ {mode==='actual'&&!busy&&ctx.geometry&&!readyPoint&&!result?.zones?.length&&<button className="legal-secondary" onClick={()=>onLegal({mode:'actual'})}>ดูรายงานข้อมูลแปลงเบื้องต้น (ยังไม่ได้ยืนยันผัง)</button>}
  {busy&&<button className="legal-secondary" onClick={clear}>หยุดรอ</button>}
  {mode==='actual'&&<a className="legal-secondary" href="https://landuseplan.dpt.go.th/map/" target="_blank" rel="noreferrer">เปิด DPT ตรวจสอบด้วยตนเอง</a>}
  <button className="legal-secondary" onClick={onManual}>กรอกผังจาก DPT เอง → Legal RAG</button>

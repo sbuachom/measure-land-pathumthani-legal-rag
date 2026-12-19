@@ -30,7 +30,7 @@ npm.cmd run dev
 1. Draw land polygon.
 2. Press DPT.
 3. Selenium tries DPT first.
-4. Only when the point is within the Bangkok fallback boundary (or DPT explicitly identifies Bangkok), Selenium may open Bangkok City Plan GIS. Pathum Thani is never substituted with Bangkok data. API data is fetched from:
+4. Only when DPT explicitly identifies Bangkok through a visible result alert may Selenium open Bangkok City Plan GIS. Missing DPT records and timeouts are not Bangkok location evidence; the old bounding-box fallback is no longer used. API data is fetched from:
    - ArcGIS identify API: layer `ผังการใช้ประโยชน์ที่ดิน (Landuse Plan)`
    - CPUDD getCommandMent API by zone
 5. React shows the BMA fallback data as tables. Pathum Thani PDF RAG excludes all BMA responses. For the new workflow see README.md.
